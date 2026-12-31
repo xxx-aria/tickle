@@ -61,6 +61,30 @@ abstract class TickleDao {
     @Query("UPDATE day_entries SET position = :position WHERE date = :date AND itemId = :id")
     protected abstract suspend fun setEntryPosition(date: LocalDate, id: Long, position: Int)
 
+    @Query("SELECT * FROM items ORDER BY id")
+    abstract suspend fun allItems(): List<Item>
+
+    @Query("SELECT * FROM day_entries ORDER BY date, position")
+    abstract suspend fun allEntries(): List<DayEntry>
+
+    @Query("DELETE FROM items")
+    protected abstract suspend fun clearItems()
+
+    @Query("DELETE FROM day_entries")
+    protected abstract suspend fun clearEntries()
+
+    @Insert
+    protected abstract suspend fun insertItems(items: List<Item>)
+
+    /** Swaps everything for the given data, as one step. */
+    @Transaction
+    open suspend fun replaceAll(items: List<Item>, entries: List<DayEntry>) {
+        clearEntries()
+        clearItems()
+        insertItems(items)
+        insertEntries(entries)
+    }
+
     /** Gives [date] a row for every current item, leaving existing rows untouched. */
     @Transaction
     open suspend fun ensureDay(date: LocalDate) {

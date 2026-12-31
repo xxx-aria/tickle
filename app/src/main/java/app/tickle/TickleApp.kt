@@ -2,6 +2,7 @@ package app.tickle
 
 import android.app.Application
 import android.content.Context
+import app.tickle.data.Backup
 import app.tickle.data.Repository
 import app.tickle.data.SettingsStore
 import app.tickle.data.TickleDb
@@ -26,9 +27,13 @@ class TickleApp : Application() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
-        // Any checklist or reset-hour change made while the app is alive redraws the widgets.
+        // Any checklist or settings change made while the app is alive redraws the widgets.
         scope.launch {
-            merge(container.repo.changes(), container.settings.resetHour.drop(1))
+            merge(
+                container.repo.changes(),
+                container.settings.resetHour.drop(1),
+                container.settings.darkTheme.drop(1),
+            )
                 .debounce(300)
                 .collect { WidgetUpdater.refresh(this@TickleApp) }
         }
@@ -39,7 +44,9 @@ class TickleApp : Application() {
 class AppContainer(context: Context) {
     val time: TimeSource = TimeSource.System
     val settings = SettingsStore(context)
-    val repo = Repository(TickleDb.create(context))
+    private val db = TickleDb.create(context)
+    val repo = Repository(db)
+    val backup = Backup(db, settings)
 
     /** The Tickle day it is right now, honoring the reset hour. */
     suspend fun today(): LocalDate = DayClock.logicalDate(time.now(), settings.resetHour.first())
