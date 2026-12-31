@@ -16,6 +16,9 @@ abstract class TickleDao {
     @Query("SELECT * FROM day_entries WHERE date = :date ORDER BY position, itemId")
     abstract fun entries(date: LocalDate): Flow<List<DayEntry>>
 
+    @Query("SELECT * FROM day_entries WHERE date = :date ORDER BY position, itemId")
+    abstract suspend fun entriesOnce(date: LocalDate): List<DayEntry>
+
     @Query(
         "SELECT date, COUNT(*) AS total, SUM(done) AS done FROM day_entries " +
             "WHERE date BETWEEN :from AND :to GROUP BY date"
