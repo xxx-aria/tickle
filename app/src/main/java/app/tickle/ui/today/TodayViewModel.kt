@@ -28,7 +28,7 @@ data class TodayState(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel() {
+class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel(), TodayActions {
 
     val state: StateFlow<TodayState> = minuteTicks(time)
         .map { DayClock.logicalDate(it) }
@@ -41,13 +41,24 @@ class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
-    fun toggle(entry: DayEntry) {
+    override fun toggle(entry: DayEntry) {
         viewModelScope.launch { repo.setDone(entry, !entry.done) }
     }
 
-    fun add(title: String) {
+    override fun add(draft: ItemDraft) {
+        if (draft.title.isNotBlank()) onToday { repo.addItem(draft, it) }
+    }
+
+    override fun update(itemId: Long, draft: ItemDraft) {
+        if (draft.title.isNotBlank()) onToday { repo.updateItem(itemId, draft, it) }
+    }
+
+    override fun delete(itemId: Long) = onToday { repo.deleteItem(itemId, it) }
+
+    override fun reorder(itemIds: List<Long>) = onToday { repo.reorder(itemIds, it) }
+
+    private fun onToday(block: suspend (LocalDate) -> Unit) {
         val date = state.value.date ?: return
-        if (title.isBlank()) return
-        viewModelScope.launch { repo.addItem(ItemDraft(title), date) }
+        viewModelScope.launch { block(date) }
     }
 }

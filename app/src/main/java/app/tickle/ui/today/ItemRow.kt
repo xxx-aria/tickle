@@ -1,14 +1,24 @@
 package app.tickle.ui.today
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,42 +28,89 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.tickle.R
 import app.tickle.data.DayEntry
+import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
+import app.tickle.ui.theme.tagColor
 
-private val RowShape = RoundedCornerShape(18.dp)
+val RowShape = RoundedCornerShape(18.dp)
 
+/**
+ * One checklist row. Normally a tap checks it; in edit mode the check circle gives way to a
+ * drag grip and a tap opens the item form. [dragHandle] is applied to the grip.
+ */
 @Composable
-fun ItemRow(entry: DayEntry, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun ItemRow(
+    entry: DayEntry,
+    editing: Boolean,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+    dragHandle: Modifier = Modifier,
+) {
     val colors = TickleTheme.colors
     val haptic = LocalHapticFeedback.current
-    val titleColor by animateColorAsState(
-        if (entry.done) colors.muted else colors.text,
-        label = "title",
-    )
+    val crossedOut = entry.done && !editing
+    val titleColor by animateColorAsState(if (crossedOut) colors.muted else colors.text, label = "title")
+
+    val action = if (editing) {
+        Modifier.clickable(role = Role.Button, onClick = onEdit)
+    } else {
+        Modifier.toggleable(value = entry.done, role = Role.Checkbox) {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onToggle()
+        }
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clip(RowShape)
             .background(colors.card)
-            .toggleable(value = entry.done, role = Role.Checkbox) {
-                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                onToggle()
-            }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .then(action)
+            .padding(start = 16.dp, end = if (editing) 4.dp else 16.dp),
     ) {
-        CheckCircle(checked = entry.done)
-        Spacer(Modifier.width(14.dp))
+        AnimatedVisibility(
+            visible = !editing,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            Row {
+                CheckCircle(checked = entry.done)
+                Spacer(Modifier.width(14.dp))
+            }
+        }
+        tagColor(entry.color)?.let { tag ->
+            Box(Modifier.size(10.dp).background(tag, CircleShape))
+            Spacer(Modifier.width(10.dp))
+        }
         Text(
             text = entry.title,
             style = MaterialTheme.typography.bodyLarge,
             color = titleColor,
-            textDecoration = if (entry.done) TextDecoration.LineThrough else null,
-            modifier = Modifier.weight(1f),
+            textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 15.dp),
         )
+        entry.time?.let { time ->
+            Spacer(Modifier.width(8.dp))
+            Text(formatTime(time), style = MaterialTheme.typography.labelLarge, color = colors.muted)
+        }
+        AnimatedVisibility(
+            visible = editing,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = dragHandle.size(48.dp)) {
+                Icon(TickleIcons.Grip, stringResource(R.string.cd_drag), tint = colors.muted)
+            }
+        }
     }
 }

@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
             TickleTheme {
                 val vm = viewModel { TodayViewModel(app.repo, app.time) }
                 val state by vm.state.collectAsStateWithLifecycle()
-                TodayScreen(state = state, onToggle = vm::toggle, onAdd = vm::add)
+                TodayScreen(state = state, actions = vm)
             }
         }
     }
