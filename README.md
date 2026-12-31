@@ -18,8 +18,8 @@ The app UI is in Ukrainian.
 - **History** (calendar): fully done days are filled pink, partly done days are tinted.
   Tap a day to see its items and notes as they were. Editing or deleting items never
   changes past days.
-- **Widget** with today's unchecked items; tap one to check it. A tulip appears when
-  everything is done.
+- **Widget** with today's unchecked items; tap an item's circle to check it, anywhere
+  else to open the app. A tulip appears when everything is done.
 - **Settings** (sliders icon in edit mode): light/dark theme, day reset hour, and
   export/import of all data to a JSON file.
 
@@ -35,8 +35,8 @@ The app UI is in Ukrainian.
 | Edit mode | drag the dots, or long-press and drag | reorder |
 | Edit mode | plus | new item |
 | Edit mode | sliders | settings |
-| Widget | tap an item | check it |
-| Widget | tap elsewhere | open the app |
+| Widget | tap an item's circle | check it |
+| Widget | tap anywhere else | open the app |
 
 ## Build
 

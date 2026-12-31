@@ -7,9 +7,11 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.testing.unit.hasRunCallbackClickAction
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasContentDescription
+import androidx.glance.testing.unit.hasStartActivityClickAction
 import androidx.glance.testing.unit.hasText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.tickle.MainActivity
 import app.tickle.TickleApp
 import app.tickle.container
 import app.tickle.data.DayEntry
@@ -44,12 +46,14 @@ class WidgetTest {
     }
 
     @Test
-    fun tappingARowRunsTheCheckAction() = runGlanceAppWidgetUnitTest {
+    fun tappingTheCircleChecksAndTheRowOpensTheApp() = runGlanceAppWidgetUnitTest {
         setContext(context)
         provideComposable { WidgetContent(snapshot(entry(7, "Вітаміни"))) }
 
         onNode(hasText("Вітаміни")).assertExists()
         onNode(hasContentDescription("Не виконано")).assertExists()
+        // The frame and the row both open the app; only the circle runs the check.
+        onAllNodes(hasStartActivityClickAction<MainActivity>()).assertCountEquals(2)
         onNode(
             hasRunCallbackClickAction<CheckAction>(
                 actionParametersOf(CheckAction.ItemId to 7L, CheckAction.Date to "2026-12-31"),

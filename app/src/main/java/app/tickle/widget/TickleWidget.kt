@@ -128,6 +128,8 @@ internal fun WidgetRow(entry: DayEntry, highlight: Highlight, colors: TickleColo
     val check = actionRunCallback<CheckAction>(
         actionParametersOf(CheckAction.ItemId to entry.itemId, CheckAction.Date to entry.date.toString()),
     )
+    // The circle checks the item; the rest of the row opens the app, as the list
+    // otherwise covers the whole widget and leaves nowhere to tap for that.
     Box(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -135,21 +137,26 @@ internal fun WidgetRow(entry: DayEntry, highlight: Highlight, colors: TickleColo
                 .fillMaxWidth()
                 .background(background)
                 .cornerRadius(16.dp)
-                .clickable(check)
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .clickable(actionStartActivity<MainActivity>())
+                .padding(start = 2.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
         ) {
-            Image(
-                provider = ImageProvider(R.drawable.widget_ring),
-                contentDescription = LocalContext.current.getString(R.string.cd_not_done),
-                // Pre-blended: some launchers drop alpha from RemoteViews tints.
-                colorFilter = ColorFilter.tint(
-                    ColorProvider(
-                        if (highlight == Highlight.None) colors.ring else accent.copy(alpha = 0.5f).compositeOver(background),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = GlanceModifier.size(40.dp).cornerRadius(20.dp).clickable(check),
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.widget_ring),
+                    contentDescription = LocalContext.current.getString(R.string.cd_not_done),
+                    // Pre-blended: some launchers drop alpha from RemoteViews tints.
+                    colorFilter = ColorFilter.tint(
+                        ColorProvider(
+                            if (highlight == Highlight.None) colors.ring else accent.copy(alpha = 0.5f).compositeOver(background),
+                        ),
                     ),
-                ),
-                modifier = GlanceModifier.size(20.dp),
-            )
-            Spacer(GlanceModifier.width(10.dp))
+                    modifier = GlanceModifier.size(20.dp),
+                )
+            }
+            Spacer(GlanceModifier.width(2.dp))
             tagColor(entry.color)?.let { tag ->
                 Image(
                     provider = ImageProvider(R.drawable.widget_dot),
