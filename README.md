@@ -9,6 +9,9 @@ The app UI is in Ukrainian.
 - **One daily list.** Tap an item to check it; it stays in place, crossed out.
 - **Edit mode** (pencil): add, edit and delete items, and drag them into a new order.
   Items have a title, an optional time and an optional pastel color tag.
+- **One-time items.** A switch in the item form picks every day (default) or just today.
+  A one-time item stays in that day's history but doesn't come back; edit mode marks it
+  with a sparkle.
 - **Notes.** Long-press an item to jot a short note for today ("did 120"); it shows
   in small text under the item.
 - **Time highlights.** Timed items glow soft yellow from 30 minutes before to 30 minutes
@@ -20,8 +23,8 @@ The app UI is in Ukrainian.
   changes past days.
 - **Widget** with today's unchecked items; tap an item's circle to check it, anywhere
   else to open the app. A tulip appears when everything is done.
-- **Settings** (sliders icon in edit mode): light/dark theme, day reset hour, and
-  export/import of all data to a JSON file.
+- **Settings** (sliders icon in edit mode): light/dark, theme color (pink, green, lavender,
+  blue, peach), day reset hour, and export/import of all data to a JSON file.
 
 ## How to use
 
@@ -84,13 +87,14 @@ Settings → export writes one JSON file:
   "app": "tickle",
   "version": 1,
   "exportedAt": "2026-12-31T09:00:00",
-  "settings": { "resetHour": 5, "darkTheme": false },
-  "items": [{ "id": 1, "title": "…", "time": 480, "color": 2, "position": 0 }],
+  "settings": { "resetHour": 5, "darkTheme": false, "accent": "Pink" },
+  "items": [{ "id": 1, "title": "…", "time": 480, "color": 2, "position": 0, "onlyDate": null }],
   "entries": [{ "date": "2026-12-31", "itemId": 1, "title": "…", "position": 0, "done": true, "note": "…" }]
 }
 ```
 
-`time` is minutes after midnight, and `color` is an index into the six pastel tags.
+`time` is minutes after midnight, `color` is an index into the six pastel tags, and
+`onlyDate` is set only for one-time items.
 Import checks that the file is a Tickle backup, asks before replacing everything, then
 restores it in a single transaction.
 
@@ -102,7 +106,8 @@ Everything runs on the JVM with Robolectric, so no device is needed:
 ./gradlew testDebugUnitTest
 ```
 
-The tests cover day and highlight math, storage and history safety, backup round trips,
+The tests cover day and highlight math, storage and history safety, database migrations,
+backup round trips,
 the view model's day rollover, the Compose screens (including drag and drop) and the
 widget. The `Screenshots` and `WidgetScreenshots` classes render every screen, in light
 and dark, to `app/build/screenshots/`.
@@ -129,7 +134,7 @@ app/src/main/java/app/tickle/
 ### Data model
 
 - `items` holds the checklist as it is defined now: title, optional time and color tag,
-  and position.
+  position, and `onlyDate` for one-time items (dropped once their day is over).
 - `day_entries` has one row per item per day, holding a copy of the item plus `done` and
   `note`. Rows are created when a day is first opened. Today's rows follow edits; past
   rows are never rewritten, so editing or deleting an item leaves history intact.
