@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Visible UI text. Every string here was approved by the user; ask before adding more. -->
+    <string name="app_name" translatable="false">Tickle</string>
+    <string name="item_title_hint">Що зробити?</string>
+
+    <!-- Screen-reader descriptions only (never shown on screen). -->
+    <string name="cd_add">Додати</string>
+    <string name="cd_save">Зберегти</string>
+    <string name="cd_done">Виконано</string>
+    <string name="cd_not_done">Не виконано</string>
+</resources>
