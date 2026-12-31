@@ -1,6 +1,7 @@
 package app.tickle.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -20,11 +21,20 @@ class SettingsStore(context: Context) {
         .map { it[RESET_HOUR] ?: DayClock.DEFAULT_RESET_HOUR }
         .distinctUntilChanged()
 
+    val darkTheme: Flow<Boolean> = store.data
+        .map { it[DARK_THEME] ?: false }
+        .distinctUntilChanged()
+
     suspend fun setResetHour(hour: Int) {
         store.edit { it[RESET_HOUR] = hour.coerceIn(0, 23) }
     }
 
+    suspend fun setDarkTheme(dark: Boolean) {
+        store.edit { it[DARK_THEME] = dark }
+    }
+
     private companion object {
         val RESET_HOUR = intPreferencesKey("reset_hour")
+        val DARK_THEME = booleanPreferencesKey("dark_theme")
     }
 }
