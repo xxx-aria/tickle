@@ -4,6 +4,15 @@
     <string name="app_name" translatable="false">Tickle</string>
     <string name="item_title_hint">Що зробити?</string>
     <string name="note_hint">Нотатка</string>
+    <string-array name="weekdays_short">
+        <item>пн</item>
+        <item>вт</item>
+        <item>ср</item>
+        <item>чт</item>
+        <item>пт</item>
+        <item>сб</item>
+        <item>нд</item>
+    </string-array>
 
     <!-- Screen-reader descriptions only (never shown on screen). -->
     <string name="cd_add">Додати</string>
@@ -19,4 +28,8 @@
     <string name="cd_color">Колір</string>
     <string name="cd_drag">Перетягнути</string>
     <string name="cd_cancel">Скасувати</string>
+    <string name="cd_history">Історія</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_prev_month">Попередній місяць</string>
+    <string name="cd_next_month">Наступний місяць</string>
 </resources>
