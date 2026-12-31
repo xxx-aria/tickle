@@ -5,10 +5,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tickle.data.DayEntry
+import app.tickle.data.ItemDraft
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.tickle.ui.theme.TickleTheme
+import app.tickle.ui.today.ItemForm
+import app.tickle.ui.today.TimePickerCard
+import app.tickle.ui.today.TodayActions
 import app.tickle.ui.today.TodayScreen
 import app.tickle.ui.today.TodayState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,25 +49,73 @@ class Screenshots {
 
     private val date = LocalDate.of(2026, 12, 31)
 
-    private fun entry(id: Long, title: String, done: Boolean = false, note: String? = null) =
-        DayEntry(date, id, title, time = null, color = null, position = id.toInt(), done = done, note = note)
+    private fun entry(
+        id: Long,
+        title: String,
+        done: Boolean = false,
+        time: Int? = null,
+        color: Int? = null,
+        note: String? = null,
+    ) = DayEntry(date, id, title, time = time, color = color, position = id.toInt(), done = done, note = note)
 
     private val sample = listOf(
-        entry(1, "Почистити зуби", done = true),
+        entry(1, "Почистити зуби", done = true, color = 4),
         entry(2, "100 скручувань"),
-        entry(3, "Вітаміни"),
-        entry(4, "Прогулянка"),
-        entry(5, "Подзвонити мамі", done = true),
+        entry(3, "Вітаміни", time = 8 * 60, color = 2),
+        entry(4, "Прогулянка", time = 12 * 60 + 30, color = 3),
+        entry(5, "Подзвонити мамі", done = true, color = 0),
     )
 
-    @Test
-    fun today() = snap("today") { TodayScreen(TodayState(date, sample), {}, {}) }
+    private val noActions = object : TodayActions {}
 
     @Test
-    fun todayEmpty() = snap("today_empty") { TodayScreen(TodayState(date, emptyList()), {}, {}) }
+    fun today() = snap("today") { TodayScreen(TodayState(date, sample), noActions) }
 
-    private fun snap(name: String, content: @Composable () -> Unit) {
+    @Test
+    fun todayEmpty() = snap("today_empty") { TodayScreen(TodayState(date, emptyList()), noActions) }
+
+    @Test
+    fun editMode() = snap("edit_mode", { compose.onNodeWithContentDescription("Редагувати").performClick() }) {
+        TodayScreen(TodayState(date, sample), noActions)
+    }
+
+    // Dialog windows don't render in Robolectric, so sheets and dialogs are drawn inline over a scrim.
+
+    @Test
+    fun itemSheet() = snap("item_sheet") {
+        OverScrim(Alignment.BottomCenter) {
+            Surface(color = TickleTheme.colors.card, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+                ItemForm(
+                    initial = ItemDraft("Вітаміни", time = 8 * 60, color = 2),
+                    onSave = {},
+                    onDelete = {},
+                    modifier = Modifier.padding(top = 28.dp),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun timePicker() = snap("time_picker") {
+        OverScrim(Alignment.Center) { TimePickerCard(initial = 8 * 60, onPick = {}, onDismiss = {}) }
+    }
+
+    @Composable
+    private fun OverScrim(alignment: Alignment, content: @Composable () -> Unit) {
+        Box(Modifier.fillMaxSize()) {
+            TodayScreen(TodayState(date, sample), noActions)
+            Box(
+                contentAlignment = alignment,
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).padding(horizontal = if (alignment == Alignment.Center) 24.dp else 0.dp),
+            ) { content() }
+        }
+    }
+
+    private fun snap(name: String, setup: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent { TickleTheme(content = content) }
+        compose.waitForIdle()
+        setup()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         compose.saveAll(name)
     }
@@ -60,9 +124,12 @@ class Screenshots {
 /** Saves every window (main screen, sheets, dialogs) as name.png, name_1.png, ... */
 fun ComposeContentTestRule.saveAll(name: String) {
     val dir = File("build/screenshots").apply { mkdirs() }
-    onAllNodes(isRoot()).fetchSemanticsNodes().indices.forEach { i ->
-        val bitmap = onAllNodes(isRoot())[i].captureToImage().asAndroidBitmap()
-        val file = File(dir, if (i == 0) "$name.png" else "${name}_$i.png")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    val roots = onAllNodes(isRoot())
+    roots.fetchSemanticsNodes()
+        .mapIndexedNotNull { i, node -> i.takeIf { node.size.width > 0 && node.size.height > 0 } }
+        .forEachIndexed { n, i ->
+            val bitmap = roots[i].captureToImage().asAndroidBitmap()
+            val file = File(dir, if (n == 0) "$name.png" else "${name}_$n.png")
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
 }
