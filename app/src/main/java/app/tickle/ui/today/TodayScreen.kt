@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import app.tickle.R
 import app.tickle.data.DayEntry
 import app.tickle.data.ItemDraft
+import app.tickle.time.DayClock
+import app.tickle.time.Highlight
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
 import sh.calvin.reorderable.ReorderableItem
@@ -144,6 +146,10 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
                             ItemRow(
                                 entry = entry,
                                 editing = editing,
+                                highlight = state.now
+                                    ?.takeUnless { editing }
+                                    ?.let { DayClock.highlight(entry.time, entry.done, it, state.resetHour) }
+                                    ?: Highlight.None,
                                 onToggle = { actions.toggle(entry) },
                                 onNote = { noteFor = entry.itemId },
                                 onEdit = { sheetFor = entry.itemId },

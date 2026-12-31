@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -18,7 +19,7 @@ import app.tickle.ui.theme.TickleTheme
 
 /** Round checkbox that fills with a little bounce when checked. */
 @Composable
-fun CheckCircle(checked: Boolean, modifier: Modifier = Modifier) {
+fun CheckCircle(checked: Boolean, modifier: Modifier = Modifier, ring: Color = TickleTheme.colors.ring) {
     val progress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
@@ -29,7 +30,7 @@ fun CheckCircle(checked: Boolean, modifier: Modifier = Modifier) {
         val stroke = 2.dp.toPx()
         val radius = size.minDimension / 2
         drawCircle(
-            color = lerp(colors.ring, colors.accent, progress.coerceIn(0f, 1f)),
+            color = lerp(ring, colors.accent, progress.coerceIn(0f, 1f)),
             radius = radius - stroke / 2,
             style = Stroke(stroke),
         )

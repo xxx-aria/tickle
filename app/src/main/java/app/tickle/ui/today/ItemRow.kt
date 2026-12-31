@@ -35,10 +35,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.tickle.R
 import app.tickle.data.DayEntry
+import app.tickle.time.Highlight
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.theme.tagColor
@@ -54,6 +56,7 @@ val RowShape = RoundedCornerShape(18.dp)
 fun ItemRow(
     entry: DayEntry,
     editing: Boolean,
+    highlight: Highlight,
     onToggle: () -> Unit,
     onNote: () -> Unit,
     onEdit: () -> Unit,
@@ -64,6 +67,22 @@ fun ItemRow(
     val haptic = LocalHapticFeedback.current
     val crossedOut = entry.done && !editing
     val titleColor by animateColorAsState(if (crossedOut) colors.muted else colors.text, label = "title")
+    val background by animateColorAsState(
+        when (highlight) {
+            Highlight.None -> colors.card
+            Highlight.Now -> colors.now
+            Highlight.Missed -> colors.missed
+        },
+        label = "background",
+    )
+    val timeColor by animateColorAsState(
+        when (highlight) {
+            Highlight.None -> colors.muted
+            Highlight.Now -> colors.nowText
+            Highlight.Missed -> colors.missedText
+        },
+        label = "time",
+    )
 
     val noteLabel = stringResource(R.string.note_hint)
     val action = if (editing) {
@@ -90,7 +109,7 @@ fun ItemRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RowShape)
-            .background(colors.card)
+            .background(background)
             .then(action)
             .padding(start = 16.dp, end = if (editing) 4.dp else 16.dp),
     ) {
@@ -100,7 +119,10 @@ fun ItemRow(
             exit = fadeOut() + shrinkHorizontally(),
         ) {
             Row {
-                CheckCircle(checked = entry.done)
+                CheckCircle(
+                    checked = entry.done,
+                    ring = if (highlight == Highlight.None) colors.ring else timeColor.copy(alpha = 0.45f),
+                )
                 Spacer(Modifier.width(14.dp))
             }
         }
@@ -131,7 +153,12 @@ fun ItemRow(
         }
         entry.time?.let { time ->
             Spacer(Modifier.width(8.dp))
-            Text(formatTime(time), style = MaterialTheme.typography.labelLarge, color = colors.muted)
+            Text(
+                text = formatTime(time),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (highlight == Highlight.None) null else FontWeight.SemiBold,
+                color = timeColor,
+            )
         }
         AnimatedVisibility(
             visible = editing,
