@@ -11,6 +11,10 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tickle.data.DayEntry
 import app.tickle.data.ItemDraft
+import app.tickle.data.DaySummary
+import app.tickle.ui.history.HistoryActions
+import app.tickle.ui.history.HistoryScreen
+import app.tickle.ui.history.HistoryState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,6 +88,21 @@ class Screenshots {
     @Test
     fun editMode() = snap("edit_mode", { compose.onNodeWithContentDescription("Редагувати").performClick() }) {
         TodayScreen(TodayState(date, sample), noActions)
+    }
+
+    @Test
+    fun history() = snap("history") {
+        val month = java.time.YearMonth.of(2026, 12)
+        val summaries = (1..31).mapNotNull { day ->
+            val d = month.atDay(day)
+            val done = listOf(5, 5, 3, 5, 0, 5, 4, 5, 5, 2, 5, 5, 5, 1)[day % 14]
+            d to DaySummary(d, 5, done)
+        }.toMap()
+        HistoryScreen(
+            HistoryState(today = date, selected = date.minusDays(3), summaries = summaries, entries = sample),
+            object : HistoryActions {},
+            onBack = {},
+        )
     }
 
     // Dialog windows don't render in Robolectric, so sheets and dialogs are drawn inline over a scrim.
