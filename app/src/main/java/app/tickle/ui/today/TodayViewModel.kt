@@ -30,6 +30,8 @@ data class TodayState(
     /** Current time, refreshed every minute, for time highlighting. */
     val now: LocalDateTime? = null,
     val resetHour: Int = DayClock.DEFAULT_RESET_HOUR,
+    /** Items that only belong to today. */
+    val oneTimeIds: Set<Long> = emptySet(),
 ) {
     val loaded get() = date != null
 }
@@ -54,8 +56,8 @@ class TodayViewModel(
             }
         }
 
-    val state: StateFlow<TodayState> = combine(day, clock) { (date, entries), clock ->
-        TodayState(date, entries, clock.now, clock.resetHour)
+    val state: StateFlow<TodayState> = combine(day, clock, repo.oneTimeItemIds()) { (date, entries), clock, oneTime ->
+        TodayState(date, entries, clock.now, clock.resetHour, oneTime)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     private data class Clock(val now: LocalDateTime, val resetHour: Int)

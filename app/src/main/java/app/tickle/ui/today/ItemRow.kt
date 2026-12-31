@@ -58,6 +58,7 @@ fun ItemRow(
     entry: DayEntry,
     editing: Boolean,
     highlight: Highlight,
+    oneTime: Boolean = false,
     onToggle: () -> Unit,
     onNote: () -> Unit,
     onEdit: () -> Unit,
@@ -137,12 +138,24 @@ fun ItemRow(
                 .padding(vertical = 15.dp)
                 .animateContentSize(),
         ) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = titleColor,
-                textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = titleColor,
+                    textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // In edit mode, a tiny sparkle marks items that won't come back tomorrow.
+                AnimatedVisibility(visible = editing && oneTime, enter = fadeIn(), exit = fadeOut()) {
+                    Icon(
+                        imageVector = TickleIcons.Sparkle,
+                        contentDescription = stringResource(R.string.cd_just_today),
+                        tint = colors.accent,
+                        modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                    )
+                }
+            }
             entry.note?.let { note ->
                 Text(
                     text = note,

@@ -150,6 +150,7 @@ fun TodayScreen(
                             ItemRow(
                                 entry = entry,
                                 editing = editing,
+                                oneTime = entry.itemId in state.oneTimeIds,
                                 highlight = state.now
                                     ?.takeUnless { editing }
                                     ?.let { DayClock.highlight(entry.time, entry.done, it, state.resetHour) }
@@ -180,7 +181,9 @@ fun TodayScreen(
     sheetFor?.let { target ->
         val editingEntry = list.firstOrNull { it.itemId == target }
         ItemSheet(
-            initial = editingEntry?.let { ItemDraft(it.title, it.time, it.color) },
+            initial = editingEntry?.let {
+                ItemDraft(it.title, it.time, it.color, repeats = it.itemId !in state.oneTimeIds)
+            },
             onSave = { draft ->
                 if (editingEntry == null) {
                     actions.add(draft)
