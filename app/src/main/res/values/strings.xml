@@ -18,7 +18,6 @@
     <!-- Screen-reader descriptions only (never shown on screen). -->
     <string name="cd_add">Додати</string>
     <string name="cd_save">Зберегти</string>
-    <string name="cd_done">Виконано</string>
     <string name="cd_not_done">Не виконано</string>
     <string name="cd_edit">Редагувати</string>
     <string name="cd_finish">Готово</string>

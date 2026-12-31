@@ -1,7 +1,6 @@
 package app.tickle
 
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -20,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.tickle.ui.history.HistoryScreen
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         val background = if (dark) DarkColors.background else LightColors.background
-        window.setBackgroundDrawable(ColorDrawable(background.toArgb()))
+        window.setBackgroundDrawable(background.toArgb().toDrawable())
     }
 }
 
