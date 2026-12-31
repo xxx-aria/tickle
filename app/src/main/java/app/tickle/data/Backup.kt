@@ -1,5 +1,6 @@
 package app.tickle.data
 
+import app.tickle.ui.theme.Accent
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -17,7 +18,7 @@ data class BackupFile(
     val entries: List<BackupEntry>,
 ) {
     @Serializable
-    data class Settings(val resetHour: Int, val darkTheme: Boolean)
+    data class Settings(val resetHour: Int, val darkTheme: Boolean, val accent: String = "Pink")
 
     companion object {
         const val APP = "tickle"
@@ -53,7 +54,11 @@ class Backup(db: TickleDb, private val settings: SettingsStore) {
     suspend fun export(now: LocalDateTime): String {
         val file = BackupFile(
             exportedAt = now.withNano(0).toString(),
-            settings = BackupFile.Settings(settings.resetHour.first(), settings.darkTheme.first()),
+            settings = BackupFile.Settings(
+                resetHour = settings.resetHour.first(),
+                darkTheme = settings.darkTheme.first(),
+                accent = settings.accent.first().name,
+            ),
             items = dao.allItems().map { BackupItem(it.id, it.title, it.time, it.color, it.position) },
             entries = dao.allEntries().map {
                 BackupEntry(it.date.toString(), it.itemId, it.title, it.time, it.color, it.position, it.done, it.note)
@@ -86,5 +91,6 @@ class Backup(db: TickleDb, private val settings: SettingsStore) {
         dao.replaceAll(items, entries)
         settings.setResetHour(file.settings.resetHour)
         settings.setDarkTheme(file.settings.darkTheme)
+        settings.setAccent(Accent.entries.firstOrNull { it.name == file.settings.accent } ?: Accent.Pink)
     }
 }

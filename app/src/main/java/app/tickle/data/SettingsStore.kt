@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.tickle.time.DayClock
+import app.tickle.ui.theme.Accent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -25,6 +27,10 @@ class SettingsStore(context: Context) {
         .map { it[DARK_THEME] ?: false }
         .distinctUntilChanged()
 
+    val accent: Flow<Accent> = store.data
+        .map { prefs -> Accent.entries.firstOrNull { it.name == prefs[ACCENT] } ?: Accent.Pink }
+        .distinctUntilChanged()
+
     suspend fun setResetHour(hour: Int) {
         store.edit { it[RESET_HOUR] = hour.coerceIn(0, 23) }
     }
@@ -33,8 +39,13 @@ class SettingsStore(context: Context) {
         store.edit { it[DARK_THEME] = dark }
     }
 
+    suspend fun setAccent(accent: Accent) {
+        store.edit { it[ACCENT] = accent.name }
+    }
+
     private companion object {
         val RESET_HOUR = intPreferencesKey("reset_hour")
         val DARK_THEME = booleanPreferencesKey("dark_theme")
+        val ACCENT = stringPreferencesKey("accent")
     }
 }

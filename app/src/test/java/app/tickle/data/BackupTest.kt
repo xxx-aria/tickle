@@ -3,6 +3,7 @@ package app.tickle.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.tickle.ui.theme.Accent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -49,10 +50,12 @@ class BackupTest {
         repo.updateItem(a, ItemDraft("120 crunches", color = 3), day2)
         settings.setResetHour(4)
         settings.setDarkTheme(true)
+        settings.setAccent(Accent.Green)
 
         val json = Backup(source, settings).export(LocalDateTime.of(2026, 12, 31, 9, 0))
         settings.setResetHour(5)
         settings.setDarkTheme(false)
+        settings.setAccent(Accent.Pink)
         val restore = Backup(target, settings)
         restore.restore(restore.parse(json))
 
@@ -62,6 +65,15 @@ class BackupTest {
         assertEquals("100 crunches", Repository(target).entriesOnce(day1).first().title)
         assertEquals(4, settings.resetHour.first())
         assertTrue(settings.darkTheme.first())
+        assertEquals(Accent.Green, settings.accent.first())
+    }
+
+    @Test
+    fun olderBackupsWithoutAccentStillLoad() = runTest {
+        val file = Backup(target, settings).parse(
+            """{"app":"tickle","version":1,"exportedAt":"x","settings":{"resetHour":5,"darkTheme":false},"items":[],"entries":[]}""",
+        )
+        assertEquals("Pink", file.settings.accent)
     }
 
     @Test
