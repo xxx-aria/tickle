@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.tickle.ui.theme.Accent
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.settings.ConfirmImportCard
 import app.tickle.ui.settings.SettingsActions
@@ -120,6 +121,21 @@ class Screenshots {
     }
 
     @Test
+    fun settingsGreen() = snap("settings_green", accent = Accent.Green) {
+        SettingsScreen(SettingsState(accent = Accent.Green), object : SettingsActions {}, onBack = {})
+    }
+
+    @Test
+    fun todayGreen() = snap("today_green", accent = Accent.Green) {
+        TodayScreen(TodayState(date, sample, now = date.atTime(12, 15)), noActions)
+    }
+
+    @Test
+    fun todayLavenderDark() = snap("today_lavender_dark", dark = true, accent = Accent.Lavender) {
+        TodayScreen(TodayState(date, sample, now = date.atTime(12, 15)), noActions)
+    }
+
+    @Test
     fun todayDark() = snap("today_dark", dark = true) {
         TodayScreen(TodayState(date, sample, now = date.atTime(12, 15)), noActions)
     }
@@ -185,8 +201,14 @@ class Screenshots {
         }
     }
 
-    private fun snap(name: String, setup: () -> Unit = {}, dark: Boolean = false, content: @Composable () -> Unit) {
-        compose.setContent { TickleTheme(dark = dark, content = content) }
+    private fun snap(
+        name: String,
+        setup: () -> Unit = {},
+        dark: Boolean = false,
+        accent: Accent = Accent.Pink,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { TickleTheme(dark = dark, accent = accent, content = content) }
         compose.waitForIdle()
         setup()
         compose.mainClock.advanceTimeBy(1_000)

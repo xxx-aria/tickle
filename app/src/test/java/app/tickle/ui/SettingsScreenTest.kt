@@ -3,6 +3,7 @@ package app.tickle.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,7 @@ import app.tickle.ui.settings.Feedback
 import app.tickle.ui.settings.SettingsActions
 import app.tickle.ui.settings.SettingsScreen
 import app.tickle.ui.settings.SettingsState
+import app.tickle.ui.theme.Accent
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.today.TodayActions
 import app.tickle.ui.today.TodayScreen
@@ -32,17 +34,19 @@ class SettingsScreenTest {
 
     private class Recorder : SettingsActions {
         val dark = mutableListOf<Boolean>()
+        val accents = mutableListOf<Accent>()
         val hours = mutableListOf<Int>()
         var confirmed = 0
         var cancelled = 0
         override fun setDarkTheme(dark: Boolean) { this.dark += dark }
+        override fun setAccent(accent: Accent) { accents += accent }
         override fun setResetHour(hour: Int) { hours += hour }
         override fun confirmImport() { confirmed++ }
         override fun cancelImport() { cancelled++ }
     }
 
     private fun show(state: SettingsState, actions: SettingsActions = Recorder()) = compose.setContent {
-        TickleTheme(dark = state.darkTheme) { SettingsScreen(state, actions, onBack = {}) }
+        TickleTheme(dark = state.darkTheme, accent = state.accent) { SettingsScreen(state, actions, onBack = {}) }
     }
 
     @Test
@@ -59,6 +63,17 @@ class SettingsScreenTest {
     fun darkSwitchShowsOn() {
         show(SettingsState(darkTheme = true))
         compose.onNodeWithContentDescription("Темна тема").assertIsOn()
+    }
+
+    @Test
+    fun pickingAThemeColor() {
+        val actions = Recorder()
+        show(SettingsState(accent = Accent.Pink), actions)
+
+        compose.onNodeWithContentDescription("Рожевий").assertIsSelected()
+        compose.onNodeWithContentDescription("Зелений").performClick()
+
+        assertEquals(listOf(Accent.Green), actions.accents)
     }
 
     @Test

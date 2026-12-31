@@ -13,8 +13,8 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
-import app.tickle.ui.theme.DarkColors
-import app.tickle.ui.theme.LightColors
+import app.tickle.ui.theme.Accent
+import app.tickle.ui.theme.tickleColors
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
@@ -51,7 +51,7 @@ class WidgetScreenshots {
             if (snapshot.pending.isEmpty()) {
                 WidgetContent(snapshot)
             } else {
-                val colors = if (snapshot.dark) DarkColors else LightColors
+                val colors = tickleColors(snapshot.dark, snapshot.accent)
                 WidgetFrame(colors) {
                     Column(GlanceModifier.fillMaxSize()) {
                         snapshot.pending.forEach { WidgetRow(it, snapshot.highlight(it), colors) }
@@ -87,6 +87,9 @@ class WidgetScreenshots {
             dark = true,
         ),
     )
+
+    @Test
+    fun widgetGreenDone() = snap("widget_green_done", WidgetSnapshot(date, emptyList(), date.atTime(20, 0), 5, accent = Accent.Green))
 
     @Test
     fun widgetAllDone() = snap("widget_done", WidgetSnapshot(date, emptyList(), date.atTime(20, 0), 5))
