@@ -9,4 +9,13 @@
     <string name="cd_save">Зберегти</string>
     <string name="cd_done">Виконано</string>
     <string name="cd_not_done">Не виконано</string>
+    <string name="cd_edit">Редагувати</string>
+    <string name="cd_finish">Готово</string>
+    <string name="cd_delete">Видалити</string>
+    <string name="cd_time">Час</string>
+    <string name="cd_clear_time">Прибрати час</string>
+    <string name="cd_no_color">Без кольору</string>
+    <string name="cd_color">Колір</string>
+    <string name="cd_drag">Перетягнути</string>
+    <string name="cd_cancel">Скасувати</string>
 </resources>

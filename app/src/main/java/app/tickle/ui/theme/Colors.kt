@@ -14,7 +14,21 @@ data class TickleColors(
     val onAccent: Color,
     /** Outline of an unchecked circle. */
     val ring: Color,
+    /** Armed delete button. */
+    val danger: Color,
 )
+
+/** Pastel tag colors; an item's `color` is an index into this list. */
+val TagColors = listOf(
+    Color(0xFFFFB3C1), // pink
+    Color(0xFFFFCBA4), // peach
+    Color(0xFFFFE08A), // butter
+    Color(0xFFADE8CF), // mint
+    Color(0xFFA7D3F5), // sky
+    Color(0xFFCDB8F6), // lavender
+)
+
+fun tagColor(index: Int?): Color? = index?.let { TagColors.getOrNull(it) }
 
 val LightColors = TickleColors(
     background = Color(0xFFFFF8F3),
@@ -24,4 +38,5 @@ val LightColors = TickleColors(
     accent = Color(0xFFFF8FA3),
     onAccent = Color(0xFFFFFFFF),
     ring = Color(0xFFEBDCE2),
+    danger = Color(0xFFF07C7C),
 )
