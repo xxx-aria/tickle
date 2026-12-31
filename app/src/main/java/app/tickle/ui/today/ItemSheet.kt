@@ -26,6 +26,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -48,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -108,10 +112,11 @@ fun ItemForm(
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var time by rememberSaveable { mutableStateOf(initial?.time) }
     var color by rememberSaveable { mutableStateOf(initial?.color) }
+    var repeats by rememberSaveable { mutableStateOf(initial?.repeats ?: true) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
 
     fun save() {
-        if (title.isNotBlank()) onSave(ItemDraft(title, time, color))
+        if (title.isNotBlank()) onSave(ItemDraft(title, time, color, repeats))
     }
 
     Column(modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
@@ -141,7 +146,9 @@ fun ItemForm(
         )
         Spacer(Modifier.height(8.dp))
         ColorRow(selected = color, onSelect = { color = it }, modifier = Modifier.padding(start = 4.dp))
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        RepeatSwitch(repeats = repeats, onChange = { repeats = it }, modifier = Modifier.padding(start = 10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             TimeChip(time = time, onPick = { pickingTime = true }, onClear = { time = null })
             Spacer(Modifier.weight(1f))
@@ -174,6 +181,33 @@ fun ItemForm(
 
     if (initial == null) {
         LaunchedEffect(Unit) { focus.requestFocus() }
+    }
+}
+
+/** Sparkle (just today) — switch — loop (every day). */
+@Composable
+private fun RepeatSwitch(repeats: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = TickleTheme.colors
+    val once by animateColorAsState(if (repeats) colors.muted else colors.accent, label = "once")
+    val daily by animateColorAsState(if (repeats) colors.accent else colors.muted, label = "daily")
+    val label = stringResource(R.string.cd_every_day)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Icon(TickleIcons.Sparkle, null, tint = once)
+        Spacer(Modifier.width(14.dp))
+        Switch(
+            checked = repeats,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onAccent,
+                checkedTrackColor = colors.accent,
+                uncheckedThumbColor = colors.accent,
+                uncheckedTrackColor = colors.ring,
+                uncheckedBorderColor = colors.ring,
+            ),
+            modifier = Modifier.semantics { contentDescription = label },
+        )
+        Spacer(Modifier.width(14.dp))
+        Icon(TickleIcons.Repeat, null, tint = daily)
     }
 }
 

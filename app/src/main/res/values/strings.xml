@@ -27,6 +27,8 @@
     <string name="cd_no_color">Без кольору</string>
     <string name="cd_color">Колір</string>
     <string name="cd_drag">Перетягнути</string>
+    <string name="cd_every_day">Щодня</string>
+    <string name="cd_just_today">Лише сьогодні</string>
     <string name="cd_cancel">Скасувати</string>
     <string name="cd_history">Історія</string>
     <string name="cd_back">Назад</string>

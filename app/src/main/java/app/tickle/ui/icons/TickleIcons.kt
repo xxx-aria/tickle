@@ -71,6 +71,20 @@ object TickleIcons {
         "M12 4v11M7.5 10.5L12 15l4.5-4.5",
         "M4 14v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
     )
+    /** "Just today": a little sparkle. */
+    val Sparkle = icon(
+        "sparkle",
+        "M11 3.5c.5 3.9 2.1 5.5 6 6-3.9.5-5.5 2.1-6 6-.5-3.9-2.1-5.5-6-6 3.9-.5 5.5-2.1 6-6z",
+        "M18 16.5v3.5M16.25 18.25h3.5",
+    )
+    /** "Every day": looping arrows. */
+    val Repeat = icon(
+        "repeat",
+        "M16.5 3l3 3-3 3",
+        "M4.5 11.5v-2A3.5 3.5 0 0 1 8 6h11.5",
+        "M7.5 21l-3-3 3-3",
+        "M19.5 12.5v2A3.5 3.5 0 0 1 16 18H4.5",
+    )
     val Sprout = icon(
         "sprout",
         "M12 20v-7.5",
