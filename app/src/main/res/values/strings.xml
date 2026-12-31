@@ -3,6 +3,7 @@
     <!-- Visible UI text. Every string here was approved by the user; ask before adding more. -->
     <string name="app_name" translatable="false">Tickle</string>
     <string name="item_title_hint">Що зробити?</string>
+    <string name="note_hint">Нотатка</string>
 
     <!-- Screen-reader descriptions only (never shown on screen). -->
     <string name="cd_add">Додати</string>

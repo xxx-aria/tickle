@@ -7,7 +7,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -30,6 +32,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.tickle.R
@@ -41,14 +46,16 @@ import app.tickle.ui.theme.tagColor
 val RowShape = RoundedCornerShape(18.dp)
 
 /**
- * One checklist row. Normally a tap checks it; in edit mode the check circle gives way to a
- * drag grip and a tap opens the item form. [dragHandle] is applied to the grip.
+ * One checklist row. Normally a tap checks it and a long press opens today's note; in edit mode
+ * the check circle gives way to a drag grip and a tap opens the item form.
+ * [dragHandle] is applied to the grip.
  */
 @Composable
 fun ItemRow(
     entry: DayEntry,
     editing: Boolean,
     onToggle: () -> Unit,
+    onNote: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
     dragHandle: Modifier = Modifier,
@@ -58,13 +65,24 @@ fun ItemRow(
     val crossedOut = entry.done && !editing
     val titleColor by animateColorAsState(if (crossedOut) colors.muted else colors.text, label = "title")
 
+    val noteLabel = stringResource(R.string.note_hint)
     val action = if (editing) {
         Modifier.clickable(role = Role.Button, onClick = onEdit)
     } else {
-        Modifier.toggleable(value = entry.done, role = Role.Checkbox) {
-            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-            onToggle()
-        }
+        Modifier
+            .semantics { toggleableState = ToggleableState(entry.done) }
+            .combinedClickable(
+                role = Role.Checkbox,
+                onLongClickLabel = noteLabel,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onNote()
+                },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onToggle()
+                },
+            )
     }
 
     Row(
@@ -90,15 +108,27 @@ fun ItemRow(
             Box(Modifier.size(10.dp).background(tag, CircleShape))
             Spacer(Modifier.width(10.dp))
         }
-        Text(
-            text = entry.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = titleColor,
-            textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
-            modifier = Modifier
+        Column(
+            Modifier
                 .weight(1f)
-                .padding(vertical = 15.dp),
-        )
+                .padding(vertical = 15.dp)
+                .animateContentSize(),
+        ) {
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = titleColor,
+                textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
+            )
+            entry.note?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+        }
         entry.time?.let { time ->
             Spacer(Modifier.width(8.dp))
             Text(formatTime(time), style = MaterialTheme.typography.labelLarge, color = colors.muted)

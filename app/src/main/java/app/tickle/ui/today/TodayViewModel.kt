@@ -45,6 +45,10 @@ class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel
         viewModelScope.launch { repo.setDone(entry, !entry.done) }
     }
 
+    override fun setNote(entry: DayEntry, note: String?) {
+        viewModelScope.launch { repo.setNote(entry, note) }
+    }
+
     override fun add(draft: ItemDraft) {
         if (draft.title.isNotBlank()) onToday { repo.addItem(draft, it) }
     }

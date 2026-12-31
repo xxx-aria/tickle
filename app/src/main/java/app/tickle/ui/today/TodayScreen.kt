@@ -70,6 +70,7 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
     val haptic = LocalHapticFeedback.current
     var editing by rememberSaveable { mutableStateOf(false) }
     var sheetFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var noteFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var scrollToEnd by remember { mutableStateOf(false) }
 
     // Local copy so drag and drop feels instant; synced from the database when not dragging.
@@ -144,6 +145,7 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
                                 entry = entry,
                                 editing = editing,
                                 onToggle = { actions.toggle(entry) },
+                                onNote = { noteFor = entry.itemId },
                                 onEdit = { sheetFor = entry.itemId },
                                 modifier = Modifier
                                     .shadow(lift, RowShape)
@@ -179,6 +181,16 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
             },
             onDelete = editingEntry?.let { { actions.delete(it.itemId) } },
             onDismiss = { sheetFor = null },
+        )
+    }
+
+    noteFor?.let { target ->
+        val entry = list.firstOrNull { it.itemId == target } ?: return@let
+        NoteSheet(
+            title = entry.title,
+            initial = entry.note,
+            onSave = { actions.setNote(entry, it) },
+            onDismiss = { noteFor = null },
         )
     }
 }
