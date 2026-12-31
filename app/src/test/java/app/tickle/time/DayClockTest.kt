@@ -36,4 +36,41 @@ class DayClockTest {
             DayClock.nextReset(LocalDateTime.of(2027, 1, 1, 5, 0), resetHour = 5),
         )
     }
+
+    private fun at(hour: Int, minute: Int, day: Int = 31) = LocalDateTime.of(2026, 12, day, hour, minute)
+
+    @Test
+    fun highlightWindowIsThirtyMinutesEachSide() {
+        val eight = 8 * 60
+        assertEquals(Highlight.None, DayClock.highlight(eight, done = false, now = at(7, 29)))
+        assertEquals(Highlight.Now, DayClock.highlight(eight, done = false, now = at(7, 30)))
+        assertEquals(Highlight.Now, DayClock.highlight(eight, done = false, now = at(8, 0)))
+        assertEquals(Highlight.Now, DayClock.highlight(eight, done = false, now = at(8, 30)))
+        assertEquals(Highlight.Missed, DayClock.highlight(eight, done = false, now = at(8, 31)))
+        assertEquals(Highlight.Missed, DayClock.highlight(eight, done = false, now = at(23, 0)))
+    }
+
+    @Test
+    fun checkedAndUntimedItemsAreNeverHighlighted() {
+        assertEquals(Highlight.None, DayClock.highlight(8 * 60, done = true, now = at(8, 0)))
+        assertEquals(Highlight.None, DayClock.highlight(8 * 60, done = true, now = at(12, 0)))
+        assertEquals(Highlight.None, DayClock.highlight(null, done = false, now = at(12, 0)))
+    }
+
+    @Test
+    fun afterMidnightItemsComeLateInTheDay() {
+        val halfPastMidnight = 30
+        assertEquals(Highlight.None, DayClock.highlight(halfPastMidnight, done = false, now = at(9, 0)))
+        assertEquals(Highlight.None, DayClock.highlight(halfPastMidnight, done = false, now = at(23, 59)))
+        assertEquals(Highlight.Now, DayClock.highlight(halfPastMidnight, done = false, now = at(0, 0, day = 1).plusYears(1)))
+        assertEquals(Highlight.Missed, DayClock.highlight(halfPastMidnight, done = false, now = at(1, 1, day = 1).plusYears(1)))
+    }
+
+    @Test
+    fun windowCrossingMidnightWorks() {
+        val tenToMidnight = 23 * 60 + 50
+        assertEquals(Highlight.Now, DayClock.highlight(tenToMidnight, done = false, now = at(23, 30)))
+        assertEquals(Highlight.Now, DayClock.highlight(tenToMidnight, done = false, now = at(0, 15, day = 1).plusYears(1)))
+        assertEquals(Highlight.Missed, DayClock.highlight(tenToMidnight, done = false, now = at(0, 21, day = 1).plusYears(1)))
+    }
 }

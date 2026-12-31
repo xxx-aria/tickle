@@ -27,4 +27,28 @@ object DayClock {
     /** The moment the day containing [now] ends. */
     fun nextReset(now: LocalDateTime, resetHour: Int = DEFAULT_RESET_HOUR): LocalDateTime =
         logicalDate(now, resetHour).plusDays(1).atTime(resetHour, 0)
+
+    /** Minutes before and after an item's time during which it is highlighted. */
+    const val WINDOW_MINUTES = 30
+
+    /**
+     * How an item with target [time] (minutes after midnight) should look at [now]: highlighted
+     * from 30 minutes before to 30 minutes after, and missed once that window has passed unchecked.
+     * Times are compared within the Tickle day, so 00:30 comes after 23:00 with a 05:00 reset.
+     */
+    fun highlight(time: Int?, done: Boolean, now: LocalDateTime, resetHour: Int = DEFAULT_RESET_HOUR): Highlight {
+        if (time == null || done) return Highlight.None
+        val target = minutesIntoDay(time, resetHour)
+        val current = minutesIntoDay(now.hour * 60 + now.minute, resetHour)
+        return when {
+            current < target - WINDOW_MINUTES -> Highlight.None
+            current <= target + WINDOW_MINUTES -> Highlight.Now
+            else -> Highlight.Missed
+        }
+    }
+
+    private fun minutesIntoDay(minuteOfDay: Int, resetHour: Int): Int =
+        Math.floorMod(minuteOfDay - resetHour * 60, 24 * 60)
 }
+
+enum class Highlight { None, Now, Missed }
