@@ -56,9 +56,10 @@ class TodayScreenTest {
         override fun reorder(itemIds: List<Long>) { reordered += itemIds }
     }
 
-    private fun show(entries: List<DayEntry>, actions: TodayActions = Recorder()) = compose.setContent {
-        TickleTheme { TodayScreen(TodayState(date, entries), actions) }
-    }
+    private fun show(entries: List<DayEntry>, actions: TodayActions = Recorder(), oneTime: Set<Long> = emptySet()) =
+        compose.setContent {
+            TickleTheme { TodayScreen(TodayState(date, entries, oneTimeIds = oneTime), actions) }
+        }
 
     @Test
     fun showsFullUkrainianDateItemsAndTimes() {
@@ -184,5 +185,41 @@ class TodayScreenTest {
         compose.onNodeWithText("100 скручувань").performTouchInput { longClick() }
 
         compose.onNodeWithText("Нотатка").assertDoesNotExist()
+    }
+
+    @Test
+    fun newItemsRepeatByDefaultAndCanBeMadeOneTime() {
+        val actions = Recorder()
+        show(emptyList(), actions)
+
+        compose.onNodeWithContentDescription("Додати").performClick()
+        compose.onNodeWithContentDescription("Щодня").assertIsOn()
+        compose.onNode(hasSetTextAction()).performTextInput("Зателефонувати в банк")
+        compose.onNodeWithContentDescription("Щодня").performClick()
+        compose.onNodeWithContentDescription("Зберегти").performClick()
+
+        assertEquals(listOf(ItemDraft("Зателефонувати в банк", repeats = false)), actions.added)
+    }
+
+    @Test
+    fun oneTimeItemsShowASparkleInEditModeOnly() {
+        show(listOf(entry(1, "Вітаміни"), entry(2, "Банк")), oneTime = setOf(2))
+
+        compose.onNodeWithContentDescription("Лише сьогодні", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Редагувати").performClick()
+        compose.onNodeWithContentDescription("Лише сьогодні", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun editingAOneTimeItemShowsTheSwitchOff() {
+        val actions = Recorder()
+        show(listOf(entry(2, "Банк")), actions, oneTime = setOf(2))
+
+        compose.onNodeWithContentDescription("Редагувати").performClick()
+        compose.onNodeWithText("Банк").performClick()
+        compose.onNodeWithContentDescription("Щодня").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Зберегти").performClick()
+
+        assertEquals(listOf(2L to ItemDraft("Банк", repeats = true)), actions.updated)
     }
 }

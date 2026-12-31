@@ -92,7 +92,7 @@ class Screenshots {
 
     @Test
     fun editMode() = snap("edit_mode", { compose.onNodeWithContentDescription("Редагувати").performClick() }) {
-        TodayScreen(TodayState(date, sample), noActions)
+        TodayScreen(TodayState(date, sample, oneTimeIds = setOf(5)), noActions)
     }
 
     @Test
@@ -167,7 +167,7 @@ class Screenshots {
         OverScrim(Alignment.BottomCenter) {
             Surface(color = TickleTheme.colors.card, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
                 ItemForm(
-                    initial = ItemDraft("Вітаміни", time = 8 * 60, color = 2),
+                    initial = ItemDraft("Вітаміни", time = 8 * 60, color = 2, repeats = false),
                     onSave = {},
                     onDelete = {},
                     modifier = Modifier.padding(top = 28.dp),
