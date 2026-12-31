@@ -50,3 +50,18 @@ val LightColors = TickleColors(
     missed = Color(0xFFFFE3E0),
     missedText = Color(0xFFDB6767),
 )
+
+val DarkColors = TickleColors(
+    background = Color(0xFF1E1A1D),
+    card = Color(0xFF2A2428),
+    text = Color(0xFFF2E8ED),
+    muted = Color(0xFF9D9097),
+    accent = Color(0xFFFF8FA3),
+    onAccent = Color(0xFFFFFFFF),
+    ring = Color(0xFF4A4046),
+    danger = Color(0xFFE56B6B),
+    now = Color(0xFF453C22),
+    nowText = Color(0xFFF2C766),
+    missed = Color(0xFF4A2B2D),
+    missedText = Color(0xFFF08A8A),
+)

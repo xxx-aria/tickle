@@ -1,6 +1,7 @@
 package app.tickle.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,9 +16,10 @@ object TickleTheme {
 }
 
 @Composable
-fun TickleTheme(content: @Composable () -> Unit) {
-    val c = LightColors
-    val scheme = lightColorScheme(
+fun TickleTheme(dark: Boolean = false, content: @Composable () -> Unit) {
+    val c = if (dark) DarkColors else LightColors
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    val scheme = base.copy(
         primary = c.accent,
         onPrimary = c.onAccent,
         background = c.background,
@@ -27,6 +29,7 @@ fun TickleTheme(content: @Composable () -> Unit) {
         onSurfaceVariant = c.muted,
         surfaceContainerLow = c.card,
         surfaceContainerHigh = c.card,
+        surfaceContainerHighest = c.background,
     )
     CompositionLocalProvider(LocalTickleColors provides c) {
         MaterialTheme(colorScheme = scheme, content = content)
