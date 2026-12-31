@@ -150,4 +150,33 @@ class RepositoryTest {
 
         assertEquals(listOf("B", "A", "C"), entries(day1).map { it.title })
     }
+
+    @Test
+    fun notesBelongToOneDay() = runTest {
+        repo.addItem(ItemDraft("100 crunches"), day1)
+        repo.setNote(entries(day1).single(), "  did 120 ")
+        repo.ensureDay(day2)
+
+        assertEquals("did 120", entries(day1).single().note)
+        assertEquals(null, entries(day2).single().note)
+    }
+
+    @Test
+    fun blankNoteRemovesIt() = runTest {
+        repo.addItem(ItemDraft("100 crunches"), day1)
+        repo.setNote(entries(day1).single(), "did 120")
+        repo.setNote(entries(day1).single(), "   ")
+
+        assertEquals(null, entries(day1).single().note)
+    }
+
+    @Test
+    fun editingItemKeepsTodaysNote() = runTest {
+        val id = repo.addItem(ItemDraft("100 crunches"), day1)
+        repo.setNote(entries(day1).single(), "did 120")
+
+        repo.updateItem(id, ItemDraft("120 crunches"), day1)
+
+        assertEquals("did 120", entries(day1).single().note)
+    }
 }

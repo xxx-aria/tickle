@@ -21,6 +21,10 @@ class Repository(db: TickleDb) {
     suspend fun reorder(itemIds: List<Long>, today: LocalDate) = dao.reorder(itemIds, today)
 
     suspend fun setDone(entry: DayEntry, done: Boolean) = dao.setDone(entry.date, entry.itemId, done)
+
+    /** Sets the day's note for an entry; a blank note removes it. */
+    suspend fun setNote(entry: DayEntry, note: String?) =
+        dao.setNote(entry.date, entry.itemId, note?.trim()?.takeIf { it.isNotEmpty() })
 }
 
 private fun ItemDraft.cleaned() = copy(title = title.trim())

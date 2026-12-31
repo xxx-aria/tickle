@@ -28,6 +28,9 @@ abstract class TickleDao {
     @Query("UPDATE day_entries SET done = :done WHERE date = :date AND itemId = :itemId")
     abstract suspend fun setDone(date: LocalDate, itemId: Long, done: Boolean)
 
+    @Query("UPDATE day_entries SET note = :note WHERE date = :date AND itemId = :itemId")
+    abstract suspend fun setNote(date: LocalDate, itemId: Long, note: String?)
+
     @Query("UPDATE items SET title = :title, time = :time, color = :color WHERE id = :id")
     protected abstract suspend fun updateItemFields(id: Long, title: String, time: Int?, color: Int?)
 
