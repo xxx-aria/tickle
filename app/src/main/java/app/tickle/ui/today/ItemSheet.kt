@@ -4,10 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,25 +41,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.tickle.R
 import app.tickle.data.ItemDraft
+import app.tickle.ui.Swatch
 import app.tickle.ui.formatTime
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TagColors
@@ -190,52 +182,9 @@ private fun ColorRow(selected: Int?, onSelect: (Int?) -> Unit, modifier: Modifie
     val noColor = stringResource(R.string.cd_no_color)
     val colorLabel = stringResource(R.string.cd_color)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
-        ColorDot(color = null, selected = selected == null, label = noColor) { onSelect(null) }
+        Swatch(color = null, selected = selected == null, label = noColor) { onSelect(null) }
         TagColors.forEachIndexed { index, c ->
-            ColorDot(color = c, selected = selected == index, label = "$colorLabel ${index + 1}") { onSelect(index) }
-        }
-    }
-}
-
-/** A round swatch; null draws the "no color" swatch, a ring with a little slash. */
-@Composable
-private fun ColorDot(color: Color?, selected: Boolean, label: String, onClick: () -> Unit) {
-    val colors = TickleTheme.colors
-    // A 0.dp border still draws a hairline, so fade the color instead of the width.
-    val outline by animateColorAsState(
-        if (selected) colors.text.copy(alpha = 0.55f) else Color.Transparent,
-        label = "outline",
-    )
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics {
-                this.selected = selected
-                contentDescription = label
-            }
-            .border(2.dp, outline, CircleShape)
-            .padding(5.dp),
-    ) {
-        if (color != null) {
-            Box(Modifier.size(26.dp).background(color, CircleShape))
-        } else {
-            Box(
-                Modifier
-                    .size(24.dp)
-                    .border(1.5.dp, colors.ring, CircleShape)
-                    .drawBehind {
-                        drawLine(
-                            color = colors.ring,
-                            start = Offset(size.width * 0.28f, size.height * 0.72f),
-                            end = Offset(size.width * 0.72f, size.height * 0.28f),
-                            strokeWidth = 1.5.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                    },
-            )
+            Swatch(color = c, selected = selected == index, label = "$colorLabel ${index + 1}") { onSelect(index) }
         }
     }
 }
