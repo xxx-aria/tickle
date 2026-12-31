@@ -179,4 +179,19 @@ class RepositoryTest {
 
         assertEquals("did 120", entries(day1).single().note)
     }
+
+    @Test
+    fun daySummariesCountDoneItemsPerDay() = runTest {
+        repo.addItem(ItemDraft("A"), day1)
+        repo.addItem(ItemDraft("B"), day1)
+        entries(day1).forEach { repo.setDone(it, true) }
+        repo.ensureDay(day2)
+        repo.setDone(entries(day2).first(), true)
+
+        val summaries = repo.daySummaries(day1, day2.plusDays(5)).first()
+
+        assertEquals(listOf(DaySummary(day1, 2, 2), DaySummary(day2, 2, 1)), summaries)
+        assertTrue(summaries[0].complete)
+        assertFalse(summaries[1].complete)
+    }
 }

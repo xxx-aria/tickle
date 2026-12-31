@@ -16,6 +16,12 @@ abstract class TickleDao {
     @Query("SELECT * FROM day_entries WHERE date = :date ORDER BY position, itemId")
     abstract fun entries(date: LocalDate): Flow<List<DayEntry>>
 
+    @Query(
+        "SELECT date, COUNT(*) AS total, SUM(done) AS done FROM day_entries " +
+            "WHERE date BETWEEN :from AND :to GROUP BY date"
+    )
+    abstract fun daySummaries(from: LocalDate, to: LocalDate): Flow<List<DaySummary>>
+
     @Query("SELECT COALESCE(MAX(position), -1) FROM items")
     abstract suspend fun maxPosition(): Int
 

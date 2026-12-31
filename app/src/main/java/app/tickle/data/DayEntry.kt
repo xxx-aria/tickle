@@ -18,3 +18,8 @@ data class DayEntry(
     val done: Boolean = false,
     val note: String? = null,
 )
+
+/** How a day went: how many items it had and how many were checked. */
+data class DaySummary(val date: LocalDate, val total: Int, val done: Int) {
+    val complete get() = total > 0 && done == total
+}

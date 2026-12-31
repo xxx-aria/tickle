@@ -9,6 +9,9 @@ class Repository(db: TickleDb) {
     /** The day's checklist; call [ensureDay] first so every item has a row. */
     fun entries(date: LocalDate): Flow<List<DayEntry>> = dao.entries(date)
 
+    /** Per-day progress between [from] and [to], inclusive. Days never opened are absent. */
+    fun daySummaries(from: LocalDate, to: LocalDate): Flow<List<DaySummary>> = dao.daySummaries(from, to)
+
     suspend fun ensureDay(date: LocalDate) = dao.ensureDay(date)
 
     suspend fun addItem(draft: ItemDraft, today: LocalDate): Long = dao.addItem(draft.cleaned(), today)
