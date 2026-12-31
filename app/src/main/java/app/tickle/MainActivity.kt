@@ -26,9 +26,9 @@ import app.tickle.ui.history.HistoryScreen
 import app.tickle.ui.history.HistoryViewModel
 import app.tickle.ui.settings.SettingsScreen
 import app.tickle.ui.settings.SettingsViewModel
-import app.tickle.ui.theme.DarkColors
-import app.tickle.ui.theme.LightColors
+import app.tickle.ui.theme.Accent
 import app.tickle.ui.theme.TickleTheme
+import app.tickle.ui.theme.tickleColors
 import app.tickle.ui.today.TodayScreen
 import app.tickle.ui.today.TodayViewModel
 import kotlinx.coroutines.flow.first
@@ -39,12 +39,14 @@ class MainActivity : ComponentActivity() {
         val app = container
         // Read once up front so a dark-theme user doesn't see a flash of cream on launch.
         val startDark = runBlocking { app.settings.darkTheme.first() }
-        applySystemBars(startDark)
+        val startAccent = runBlocking { app.settings.accent.first() }
+        applySystemBars(startDark, startAccent)
         super.onCreate(savedInstanceState)
         setContent {
             val dark by app.settings.darkTheme.collectAsStateWithLifecycle(startDark)
-            LaunchedEffect(dark) { applySystemBars(dark) }
-            TickleTheme(dark = dark) {
+            val accent by app.settings.accent.collectAsStateWithLifecycle(startAccent)
+            LaunchedEffect(dark, accent) { applySystemBars(dark, accent) }
+            TickleTheme(dark = dark, accent = accent) {
                 val todayVm = viewModel { TodayViewModel(app.repo, app.time, app.settings.resetHour) }
                 val today by todayVm.state.collectAsStateWithLifecycle()
                 var screen by rememberSaveable { mutableStateOf(Screen.Today) }
@@ -86,14 +88,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun applySystemBars(dark: Boolean) {
+    private fun applySystemBars(dark: Boolean, accent: Accent) {
         val style = if (dark) {
             SystemBarStyle.dark(Color.TRANSPARENT)
         } else {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-        val background = if (dark) DarkColors.background else LightColors.background
+        val background = tickleColors(dark, accent).background
         window.setBackgroundDrawable(background.toArgb().toDrawable())
     }
 }

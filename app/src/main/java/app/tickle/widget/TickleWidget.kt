@@ -47,10 +47,10 @@ import app.tickle.container
 import app.tickle.data.DayEntry
 import app.tickle.time.Highlight
 import app.tickle.ui.formatTime
-import app.tickle.ui.theme.DarkColors
-import app.tickle.ui.theme.LightColors
+import app.tickle.ui.theme.Accent
 import app.tickle.ui.theme.TickleColors
 import app.tickle.ui.theme.tagColor
+import app.tickle.ui.theme.tickleColors
 
 /** Home-screen widget listing today's unchecked items; tapping one checks it. */
 class TickleWidget : GlanceAppWidget() {
@@ -77,7 +77,7 @@ private fun LiveContent() {
 @Composable
 fun WidgetContent(
     snapshot: WidgetSnapshot?,
-    colors: TickleColors = if (snapshot?.dark == true) DarkColors else LightColors,
+    colors: TickleColors = tickleColors(snapshot?.dark == true, snapshot?.accent ?: Accent.Pink),
 ) {
     WidgetFrame(colors) {
         when {

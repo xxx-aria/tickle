@@ -33,6 +33,7 @@ class TickleApp : Application() {
                 container.repo.changes(),
                 container.settings.resetHour.drop(1),
                 container.settings.darkTheme.drop(1),
+                container.settings.accent.drop(1),
             )
                 .debounce(300)
                 .collect { WidgetUpdater.refresh(this@TickleApp) }
