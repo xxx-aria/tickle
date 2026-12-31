@@ -47,6 +47,7 @@ import app.tickle.container
 import app.tickle.data.DayEntry
 import app.tickle.time.Highlight
 import app.tickle.ui.formatTime
+import app.tickle.ui.theme.DarkColors
 import app.tickle.ui.theme.LightColors
 import app.tickle.ui.theme.TickleColors
 import app.tickle.ui.theme.tagColor
@@ -74,7 +75,10 @@ private fun LiveContent() {
 }
 
 @Composable
-fun WidgetContent(snapshot: WidgetSnapshot?, colors: TickleColors = LightColors) {
+fun WidgetContent(
+    snapshot: WidgetSnapshot?,
+    colors: TickleColors = if (snapshot?.dark == true) DarkColors else LightColors,
+) {
     WidgetFrame(colors) {
         when {
             snapshot == null -> Unit

@@ -6,6 +6,7 @@ import app.tickle.time.DayClock
 import app.tickle.time.Highlight
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -19,22 +20,24 @@ data class WidgetSnapshot(
     val pending: List<DayEntry>,
     val now: LocalDateTime,
     val resetHour: Int,
+    val dark: Boolean = false,
 ) {
     fun highlight(entry: DayEntry): Highlight = DayClock.highlight(entry.time, entry.done, now, resetHour)
 
     companion object {
         /** Today's snapshot, re-emitted whenever the day's entries change. */
         @OptIn(ExperimentalCoroutinesApi::class)
-        fun observe(app: AppContainer): Flow<WidgetSnapshot> = app.settings.resetHour.flatMapLatest { hour ->
-            val date = DayClock.logicalDate(app.time.now(), hour)
-            flow {
-                app.repo.ensureDay(date)
-                emitAll(
-                    app.repo.entries(date).map { entries ->
-                        WidgetSnapshot(date, entries.filterNot { it.done }, app.time.now(), hour)
-                    },
-                )
+        fun observe(app: AppContainer): Flow<WidgetSnapshot> =
+            combine(app.settings.resetHour, app.settings.darkTheme, ::Pair).flatMapLatest { (hour, dark) ->
+                val date = DayClock.logicalDate(app.time.now(), hour)
+                flow {
+                    app.repo.ensureDay(date)
+                    emitAll(
+                        app.repo.entries(date).map { entries ->
+                            WidgetSnapshot(date, entries.filterNot { it.done }, app.time.now(), hour, dark)
+                        },
+                    )
+                }
             }
-        }
     }
 }
