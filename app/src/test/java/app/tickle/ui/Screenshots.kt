@@ -72,6 +72,12 @@ class Screenshots {
     @Test
     fun today() = snap("today") { TodayScreen(TodayState(date, sample), noActions) }
 
+    /** At 12:15 the walk (12:30) is due and the unchecked vitamins (08:00) were missed. */
+    @Test
+    fun todayHighlights() = snap("today_highlights") {
+        TodayScreen(TodayState(date, sample, now = date.atTime(12, 15)), noActions)
+    }
+
     @Test
     fun todayEmpty() = snap("today_empty") { TodayScreen(TodayState(date, emptyList()), noActions) }
 
