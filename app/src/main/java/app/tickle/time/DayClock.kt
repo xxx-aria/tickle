@@ -47,6 +47,23 @@ object DayClock {
         }
     }
 
+    /**
+     * The next moment after [now] when something on screen changes by itself: a highlight
+     * window of one of [times] opening or closing, or the day resetting.
+     */
+    fun nextChange(times: List<Int>, now: LocalDateTime, resetHour: Int = DEFAULT_RESET_HOUR): LocalDateTime {
+        val reset = nextReset(now, resetHour)
+        val dayStart = reset.minusDays(1)
+        return times
+            .flatMap { time ->
+                val offset = minutesIntoDay(time, resetHour)
+                listOf(offset - WINDOW_MINUTES, offset + WINDOW_MINUTES + 1)
+            }
+            .map { dayStart.plusMinutes(it.toLong()) }
+            .filter { it.isAfter(now) && it.isBefore(reset) }
+            .fold(reset) { earliest, t -> minOf(earliest, t) }
+    }
+
     private fun minutesIntoDay(minuteOfDay: Int, resetHour: Int): Int =
         Math.floorMod(minuteOfDay - resetHour * 60, 24 * 60)
 }

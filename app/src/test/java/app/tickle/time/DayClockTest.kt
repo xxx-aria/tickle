@@ -73,4 +73,19 @@ class DayClockTest {
         assertEquals(Highlight.Now, DayClock.highlight(tenToMidnight, done = false, now = at(0, 15, day = 1).plusYears(1)))
         assertEquals(Highlight.Missed, DayClock.highlight(tenToMidnight, done = false, now = at(0, 21, day = 1).plusYears(1)))
     }
+
+    @Test
+    fun nextChangeIsTheNearestWindowEdge() {
+        val times = listOf(8 * 60, 12 * 60 + 30)
+        assertEquals(at(7, 30), DayClock.nextChange(times, now = at(6, 0)))
+        assertEquals(at(8, 31), DayClock.nextChange(times, now = at(7, 45)))
+        assertEquals(at(12, 0), DayClock.nextChange(times, now = at(8, 31)))
+        assertEquals(at(13, 1), DayClock.nextChange(times, now = at(12, 0)))
+    }
+
+    @Test
+    fun nextChangeFallsBackToTheReset() {
+        assertEquals(LocalDateTime.of(2027, 1, 1, 5, 0), DayClock.nextChange(emptyList(), now = at(9, 0)))
+        assertEquals(LocalDateTime.of(2027, 1, 1, 5, 0), DayClock.nextChange(listOf(8 * 60), now = at(23, 0)))
+    }
 }
