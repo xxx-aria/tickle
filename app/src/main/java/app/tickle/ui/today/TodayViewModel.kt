@@ -9,6 +9,7 @@ import app.tickle.time.DayClock
 import app.tickle.time.TimeSource
 import app.tickle.time.minuteTicks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -34,12 +35,17 @@ data class TodayState(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel(), TodayActions {
+class TodayViewModel(
+    private val repo: Repository,
+    time: TimeSource,
+    resetHour: Flow<Int>,
+) : ViewModel(), TodayActions {
 
-    private val ticks = minuteTicks(time).shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+    private val clock = combine(minuteTicks(time), resetHour) { now, hour -> Clock(now, hour) }
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
-    private val day = ticks
-        .map { DayClock.logicalDate(it) }
+    private val day = clock
+        .map { DayClock.logicalDate(it.now, it.resetHour) }
         .distinctUntilChanged()
         .flatMapLatest { date ->
             flow {
@@ -48,9 +54,11 @@ class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel
             }
         }
 
-    val state: StateFlow<TodayState> = combine(day, ticks) { (date, entries), now ->
-        TodayState(date, entries, now)
+    val state: StateFlow<TodayState> = combine(day, clock) { (date, entries), clock ->
+        TodayState(date, entries, clock.now, clock.resetHour)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+
+    private data class Clock(val now: LocalDateTime, val resetHour: Int)
 
     override fun toggle(entry: DayEntry) {
         viewModelScope.launch { repo.setDone(entry, !entry.done) }

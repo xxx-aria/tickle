@@ -61,6 +61,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.reorderable)
+    implementation(libs.datastore.preferences)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

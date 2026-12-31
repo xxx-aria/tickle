@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         val app = container
         setContent {
             TickleTheme {
-                val vm = viewModel { TodayViewModel(app.repo, app.time) }
+                val vm = viewModel { TodayViewModel(app.repo, app.time, app.settings.resetHour) }
                 val state by vm.state.collectAsStateWithLifecycle()
                 TodayScreen(state = state, actions = vm)
             }
