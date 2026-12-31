@@ -42,6 +42,12 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets {
+        // Room schemas, so MigrationTest can build old database versions. Robolectric reads the
+        // debug variant's assets, not the test source set's, so they go there (debug APK only).
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
 }
 
 room {
@@ -73,6 +79,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
