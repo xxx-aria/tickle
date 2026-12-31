@@ -4,8 +4,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,17 +37,19 @@ class TodayScreenTest {
 
     private val date = LocalDate.of(2026, 12, 31)
 
-    private fun entry(id: Long, title: String, done: Boolean = false, time: Int? = null) =
-        DayEntry(date, id, title, time = time, color = null, position = id.toInt(), done = done)
+    private fun entry(id: Long, title: String, done: Boolean = false, time: Int? = null, note: String? = null) =
+        DayEntry(date, id, title, time = time, color = null, position = id.toInt(), done = done, note = note)
 
     /** Records every action the screen fires. */
     private class Recorder : TodayActions {
         val toggled = mutableListOf<Long>()
+        val notes = mutableListOf<Pair<Long, String?>>()
         val added = mutableListOf<ItemDraft>()
         val updated = mutableListOf<Pair<Long, ItemDraft>>()
         val deleted = mutableListOf<Long>()
         val reordered = mutableListOf<List<Long>>()
         override fun toggle(entry: DayEntry) { toggled += entry.itemId }
+        override fun setNote(entry: DayEntry, note: String?) { notes += entry.itemId to note }
         override fun add(draft: ItemDraft) { added += draft }
         override fun update(itemId: Long, draft: ItemDraft) { updated += itemId to draft }
         override fun delete(itemId: Long) { deleted += itemId }
@@ -148,5 +152,37 @@ class TodayScreenTest {
 
         assertEquals(1, actions.reordered.size)
         assertEquals(listOf(2L, 1L, 3L), actions.reordered.single())
+    }
+
+    @Test
+    fun noteIsShownUnderItem() {
+        show(listOf(entry(1, "100 скручувань", done = true, note = "зробила 120")))
+
+        compose.onNodeWithText("зробила 120", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun longPressOpensNoteWithoutChecking() {
+        val actions = Recorder()
+        show(listOf(entry(1, "100 скручувань", note = "зробила 100")), actions)
+
+        compose.onNodeWithText("100 скручувань").performTouchInput { longClick() }
+        compose.onNode(hasSetTextAction()).assertTextEquals("зробила 100")
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.onNode(hasSetTextAction()).performTextInput("зробила 120")
+        compose.onNodeWithContentDescription("Зберегти").performClick()
+
+        assertTrue(actions.toggled.isEmpty())
+        assertEquals(listOf(1L to "зробила 120"), actions.notes)
+    }
+
+    @Test
+    fun longPressInEditModeDoesNotOpenNote() {
+        show(listOf(entry(1, "100 скручувань")))
+
+        compose.onNodeWithContentDescription("Редагувати").performClick()
+        compose.onNodeWithText("100 скручувань").performTouchInput { longClick() }
+
+        compose.onNodeWithText("Нотатка").assertDoesNotExist()
     }
 }

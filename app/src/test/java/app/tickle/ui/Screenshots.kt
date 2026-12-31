@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.today.ItemForm
+import app.tickle.ui.today.NoteForm
 import app.tickle.ui.today.TimePickerCard
 import app.tickle.ui.today.TodayActions
 import app.tickle.ui.today.TodayScreen
@@ -60,7 +61,7 @@ class Screenshots {
 
     private val sample = listOf(
         entry(1, "Почистити зуби", done = true, color = 4),
-        entry(2, "100 скручувань"),
+        entry(2, "100 скручувань", done = true, note = "зробила 120"),
         entry(3, "Вітаміни", time = 8 * 60, color = 2),
         entry(4, "Прогулянка", time = 12 * 60 + 30, color = 3),
         entry(5, "Подзвонити мамі", done = true, color = 0),
@@ -91,6 +92,15 @@ class Screenshots {
                     onDelete = {},
                     modifier = Modifier.padding(top = 28.dp),
                 )
+            }
+        }
+    }
+
+    @Test
+    fun noteSheet() = snap("note_sheet") {
+        OverScrim(Alignment.BottomCenter) {
+            Surface(color = TickleTheme.colors.card, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+                NoteForm(title = "100 скручувань", initial = "зробила 120", onSave = {}, modifier = Modifier.padding(top = 28.dp))
             }
         }
     }
