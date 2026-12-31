@@ -44,6 +44,7 @@ class BackupTest {
         val repo = Repository(source)
         val a = repo.addItem(ItemDraft("100 crunches", color = 3), day1)
         repo.addItem(ItemDraft("Vitamins", time = 8 * 60), day1)
+        repo.addItem(ItemDraft("Call the bank", repeats = false), day2)
         repo.setDone(day1, a, true)
         repo.setNote(repo.entriesOnce(day1).first(), "did 120")
         repo.ensureDay(day2)

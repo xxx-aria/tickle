@@ -27,7 +27,15 @@ data class BackupFile(
 }
 
 @Serializable
-data class BackupItem(val id: Long, val title: String, val time: Int? = null, val color: Int? = null, val position: Int)
+data class BackupItem(
+    val id: Long,
+    val title: String,
+    val time: Int? = null,
+    val color: Int? = null,
+    val position: Int,
+    /** Only for one-time items: the day they belong to. */
+    val onlyDate: String? = null,
+)
 
 @Serializable
 data class BackupEntry(
@@ -59,7 +67,9 @@ class Backup(db: TickleDb, private val settings: SettingsStore) {
                 darkTheme = settings.darkTheme.first(),
                 accent = settings.accent.first().name,
             ),
-            items = dao.allItems().map { BackupItem(it.id, it.title, it.time, it.color, it.position) },
+            items = dao.allItems().map {
+                BackupItem(it.id, it.title, it.time, it.color, it.position, it.onlyDate?.toString())
+            },
             entries = dao.allEntries().map {
                 BackupEntry(it.date.toString(), it.itemId, it.title, it.time, it.color, it.position, it.done, it.note)
             },
@@ -80,9 +90,10 @@ class Backup(db: TickleDb, private val settings: SettingsStore) {
     }
 
     suspend fun restore(file: BackupFile) {
-        val items = file.items.map { Item(it.id, it.title, it.time, it.color, it.position) }
-        val entries = try {
-            file.entries.map {
+        val (items, entries) = try {
+            file.items.map {
+                Item(it.id, it.title, it.time, it.color, it.position, it.onlyDate?.let(LocalDate::parse))
+            } to file.entries.map {
                 DayEntry(LocalDate.parse(it.date), it.itemId, it.title, it.time, it.color, it.position, it.done, it.note)
             }
         } catch (e: Exception) {
