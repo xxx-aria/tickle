@@ -64,7 +64,12 @@ import java.time.LocalDate
 private const val NEW_ITEM = 0L
 
 @Composable
-fun TodayScreen(state: TodayState, actions: TodayActions, onOpenHistory: () -> Unit = {}) {
+fun TodayScreen(
+    state: TodayState,
+    actions: TodayActions,
+    onOpenHistory: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+) {
     val colors = TickleTheme.colors
     val haptic = LocalHapticFeedback.current
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -119,6 +124,7 @@ fun TodayScreen(state: TodayState, actions: TodayActions, onOpenHistory: () -> U
                 canEdit = list.isNotEmpty() || editing,
                 onToggleEditing = { editing = !editing },
                 onOpenHistory = onOpenHistory,
+                onOpenSettings = onOpenSettings,
             )
             when {
                 !state.loaded -> Unit
@@ -206,6 +212,7 @@ private fun Header(
     canEdit: Boolean,
     onToggleEditing: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val colors = TickleTheme.colors
     Row(
@@ -221,6 +228,12 @@ private fun Header(
         AnimatedVisibility(visible = date != null && !editing, enter = fadeIn(), exit = fadeOut()) {
             IconButton(onClick = onOpenHistory) {
                 Icon(TickleIcons.Calendar, stringResource(R.string.cd_history), tint = colors.muted)
+            }
+        }
+        // Settings are tucked away in edit mode.
+        AnimatedVisibility(visible = editing, enter = fadeIn(), exit = fadeOut()) {
+            IconButton(onClick = onOpenSettings) {
+                Icon(TickleIcons.Sliders, stringResource(R.string.cd_settings), tint = colors.muted)
             }
         }
         if (canEdit) {
