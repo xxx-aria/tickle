@@ -16,8 +16,8 @@ object TickleTheme {
 }
 
 @Composable
-fun TickleTheme(dark: Boolean = false, content: @Composable () -> Unit) {
-    val c = if (dark) DarkColors else LightColors
+fun TickleTheme(dark: Boolean = false, accent: Accent = Accent.Pink, content: @Composable () -> Unit) {
+    val c = tickleColors(dark, accent)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = c.accent,
