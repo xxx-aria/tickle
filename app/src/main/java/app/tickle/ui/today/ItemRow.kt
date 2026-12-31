@@ -58,7 +58,7 @@ fun ItemRow(
     entry: DayEntry,
     editing: Boolean,
     highlight: Highlight,
-    oneTime: Boolean = false,
+    oneTime: Boolean,
     onToggle: () -> Unit,
     onNote: () -> Unit,
     onEdit: () -> Unit,
