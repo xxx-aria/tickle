@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.tickle.ui.theme.TickleTheme
+import app.tickle.ui.settings.ConfirmImportCard
+import app.tickle.ui.settings.SettingsActions
+import app.tickle.ui.settings.SettingsScreen
+import app.tickle.ui.settings.SettingsState
 import app.tickle.ui.today.ItemForm
 import app.tickle.ui.today.NoteForm
 import app.tickle.ui.today.TimePickerCard
@@ -105,6 +109,41 @@ class Screenshots {
         )
     }
 
+    @Test
+    fun settings() = snap("settings") {
+        SettingsScreen(SettingsState(darkTheme = false, resetHour = 5), object : SettingsActions {}, onBack = {})
+    }
+
+    @Test
+    fun settingsDark() = snap("settings_dark", dark = true) {
+        SettingsScreen(SettingsState(darkTheme = true, resetHour = 5), object : SettingsActions {}, onBack = {})
+    }
+
+    @Test
+    fun todayDark() = snap("today_dark", dark = true) {
+        TodayScreen(TodayState(date, sample, now = date.atTime(12, 15)), noActions)
+    }
+
+    @Test
+    fun historyDark() = snap("history_dark", dark = true) {
+        HistoryScreen(
+            HistoryState(today = date, selected = date, entries = sample),
+            object : HistoryActions {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun importConfirm() = snap("import_confirm") {
+        Box(Modifier.fillMaxSize()) {
+            SettingsScreen(SettingsState(), object : SettingsActions {}, onBack = {})
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).padding(32.dp),
+            ) { ConfirmImportCard(onConfirm = {}, onCancel = {}) }
+        }
+    }
+
     // Dialog windows don't render in Robolectric, so sheets and dialogs are drawn inline over a scrim.
 
     @Test
@@ -146,8 +185,8 @@ class Screenshots {
         }
     }
 
-    private fun snap(name: String, setup: () -> Unit = {}, content: @Composable () -> Unit) {
-        compose.setContent { TickleTheme(content = content) }
+    private fun snap(name: String, setup: () -> Unit = {}, dark: Boolean = false, content: @Composable () -> Unit) {
+        compose.setContent { TickleTheme(dark = dark, content = content) }
         compose.waitForIdle()
         setup()
         compose.mainClock.advanceTimeBy(1_000)

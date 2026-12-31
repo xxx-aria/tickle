@@ -13,6 +13,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
+import app.tickle.ui.theme.DarkColors
 import app.tickle.ui.theme.LightColors
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
@@ -50,9 +51,10 @@ class WidgetScreenshots {
             if (snapshot.pending.isEmpty()) {
                 WidgetContent(snapshot)
             } else {
-                WidgetFrame(LightColors) {
+                val colors = if (snapshot.dark) DarkColors else LightColors
+                WidgetFrame(colors) {
                     Column(GlanceModifier.fillMaxSize()) {
-                        snapshot.pending.forEach { WidgetRow(it, snapshot.highlight(it), LightColors) }
+                        snapshot.pending.forEach { WidgetRow(it, snapshot.highlight(it), colors) }
                     }
                 }
             }
@@ -71,6 +73,18 @@ class WidgetScreenshots {
             ),
             now = date.atTime(12, 15),
             resetHour = 5,
+        ),
+    )
+
+    @Test
+    fun widgetDark() = snap(
+        "widget_dark",
+        WidgetSnapshot(
+            date,
+            listOf(entry(2, "100 скручувань"), entry(3, "Вітаміни", time = 8 * 60, color = 2), entry(4, "Прогулянка", time = 12 * 60 + 30, color = 3)),
+            now = date.atTime(12, 15),
+            resetHour = 5,
+            dark = true,
         ),
     )
 
