@@ -53,21 +53,18 @@ import app.tickle.data.DayEntry
 import app.tickle.data.ItemDraft
 import app.tickle.time.DayClock
 import app.tickle.time.Highlight
+import app.tickle.ui.formatFullDate
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val DateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("uk"))
 
 /** Sheet target meaning "new item" rather than an existing item id. */
 private const val NEW_ITEM = 0L
 
 @Composable
-fun TodayScreen(state: TodayState, actions: TodayActions) {
+fun TodayScreen(state: TodayState, actions: TodayActions, onOpenHistory: () -> Unit = {}) {
     val colors = TickleTheme.colors
     val haptic = LocalHapticFeedback.current
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -121,6 +118,7 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
                 editing = editing,
                 canEdit = list.isNotEmpty() || editing,
                 onToggleEditing = { editing = !editing },
+                onOpenHistory = onOpenHistory,
             )
             when {
                 !state.loaded -> Unit
@@ -202,18 +200,29 @@ fun TodayScreen(state: TodayState, actions: TodayActions) {
 }
 
 @Composable
-private fun Header(date: LocalDate?, editing: Boolean, canEdit: Boolean, onToggleEditing: () -> Unit) {
+private fun Header(
+    date: LocalDate?,
+    editing: Boolean,
+    canEdit: Boolean,
+    onToggleEditing: () -> Unit,
+    onOpenHistory: () -> Unit,
+) {
     val colors = TickleTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
     ) {
         Text(
-            text = date?.format(DateFormat).orEmpty(),
+            text = date?.let(::formatFullDate).orEmpty(),
             style = MaterialTheme.typography.titleMedium,
             color = colors.muted,
             modifier = Modifier.weight(1f),
         )
+        AnimatedVisibility(visible = date != null && !editing, enter = fadeIn(), exit = fadeOut()) {
+            IconButton(onClick = onOpenHistory) {
+                Icon(TickleIcons.Calendar, stringResource(R.string.cd_history), tint = colors.muted)
+            }
+        }
         if (canEdit) {
             IconButton(onClick = onToggleEditing) {
                 Crossfade(editing, label = "edit") { on ->

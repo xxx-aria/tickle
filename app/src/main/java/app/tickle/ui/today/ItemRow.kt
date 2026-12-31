@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.tickle.R
 import app.tickle.data.DayEntry
 import app.tickle.time.Highlight
+import app.tickle.ui.formatTime
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.theme.tagColor
