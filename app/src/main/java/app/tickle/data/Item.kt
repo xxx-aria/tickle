@@ -14,6 +14,8 @@ data class Item(
     /** Index into the tag palette, or null for no tag. */
     val color: Int? = null,
     val position: Int = 0,
+    /** Set for a one-time item: the only day it appears on. Null for items that repeat daily. */
+    val onlyDate: LocalDate? = null,
 ) {
     fun toEntry(date: LocalDate) = DayEntry(
         date = date,
@@ -30,4 +32,6 @@ data class ItemDraft(
     val title: String,
     val time: Int? = null,
     val color: Int? = null,
+    /** False for a one-time item that only belongs to today. */
+    val repeats: Boolean = true,
 )

@@ -40,8 +40,15 @@ abstract class TickleDao {
     @Query("UPDATE day_entries SET note = :note WHERE date = :date AND itemId = :itemId")
     abstract suspend fun setNote(date: LocalDate, itemId: Long, note: String?)
 
-    @Query("UPDATE items SET title = :title, time = :time, color = :color WHERE id = :id")
-    protected abstract suspend fun updateItemFields(id: Long, title: String, time: Int?, color: Int?)
+    @Query("UPDATE items SET title = :title, time = :time, color = :color, onlyDate = :onlyDate WHERE id = :id")
+    protected abstract suspend fun updateItemFields(id: Long, title: String, time: Int?, color: Int?, onlyDate: LocalDate?)
+
+    @Query("SELECT id FROM items WHERE onlyDate IS NOT NULL")
+    abstract fun oneTimeItemIds(): Flow<List<Long>>
+
+    /** One-time items are dropped once their day is over; their entries stay in history. */
+    @Query("DELETE FROM items WHERE onlyDate IS NOT NULL AND onlyDate < :today")
+    protected abstract suspend fun deleteExpiredOneTimeItems(today: LocalDate)
 
     @Query(
         "UPDATE day_entries SET title = :title, time = :time, color = :color " +
@@ -85,25 +92,35 @@ abstract class TickleDao {
         insertEntries(entries)
     }
 
-    /** Gives [date] a row for every current item, leaving existing rows untouched. */
+    /** Gives [date] a row for every item that belongs to it, leaving existing rows untouched. */
     @Transaction
     open suspend fun ensureDay(date: LocalDate) {
-        insertEntries(items().map { it.toEntry(date) })
+        deleteExpiredOneTimeItems(date)
+        insertEntries(items().filter { it.onlyDate == null || it.onlyDate == date }.map { it.toEntry(date) })
     }
 
     /** Appends a new item to the end of the list and to [today]. */
     @Transaction
     open suspend fun addItem(draft: ItemDraft, today: LocalDate): Long {
-        val item = Item(title = draft.title, time = draft.time, color = draft.color, position = maxPosition() + 1)
+        val item = Item(
+            title = draft.title,
+            time = draft.time,
+            color = draft.color,
+            position = maxPosition() + 1,
+            onlyDate = today.takeUnless { draft.repeats },
+        )
         val id = insertItem(item)
         insertEntries(listOf(item.copy(id = id).toEntry(today)))
         return id
     }
 
-    /** Changes an item and today's copy of it; earlier days keep their own copies. */
+    /**
+     * Changes an item and today's copy of it; earlier days keep their own copies.
+     * Turning an item one-time keeps it for today only; turning it back makes it repeat.
+     */
     @Transaction
     open suspend fun updateItem(id: Long, draft: ItemDraft, today: LocalDate) {
-        updateItemFields(id, draft.title, draft.time, draft.color)
+        updateItemFields(id, draft.title, draft.time, draft.color, today.takeUnless { draft.repeats })
         updateEntryFields(today, id, draft.title, draft.time, draft.color)
     }
 

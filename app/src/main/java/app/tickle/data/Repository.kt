@@ -1,6 +1,7 @@
 package app.tickle.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 class Repository(private val db: TickleDb) {
@@ -15,6 +16,9 @@ class Repository(private val db: TickleDb) {
 
     /** Per-day progress between [from] and [to], inclusive. Days never opened are absent. */
     fun daySummaries(from: LocalDate, to: LocalDate): Flow<List<DaySummary>> = dao.daySummaries(from, to)
+
+    /** Ids of one-time items, which only belong to the day they were made for. */
+    fun oneTimeItemIds(): Flow<Set<Long>> = dao.oneTimeItemIds().map { it.toSet() }
 
     suspend fun entriesOnce(date: LocalDate): List<DayEntry> = dao.entriesOnce(date)
 

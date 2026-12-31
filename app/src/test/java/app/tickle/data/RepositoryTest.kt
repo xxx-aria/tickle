@@ -194,4 +194,51 @@ class RepositoryTest {
         assertTrue(summaries[0].complete)
         assertFalse(summaries[1].complete)
     }
+
+    @Test
+    fun oneTimeItemOnlyAppearsToday() = runTest {
+        repo.addItem(ItemDraft("Brush teeth"), day1)
+        val id = repo.addItem(ItemDraft("Call the bank", repeats = false), day1)
+        repo.setDone(day1, id, true)
+
+        repo.ensureDay(day2)
+
+        assertEquals(listOf("Brush teeth", "Call the bank"), entries(day1).map { it.title })
+        assertTrue(entries(day1).last().done)
+        assertEquals(listOf("Brush teeth"), entries(day2).map { it.title })
+        assertEquals(emptySet<Long>(), repo.oneTimeItemIds().first())
+    }
+
+    @Test
+    fun oneTimeItemIsMarkedUntilItsDayEnds() = runTest {
+        val id = repo.addItem(ItemDraft("Call the bank", repeats = false), day1)
+        repo.ensureDay(day1)
+
+        assertEquals(setOf(id), repo.oneTimeItemIds().first())
+        assertEquals(listOf("Call the bank"), entries(day1).map { it.title })
+    }
+
+    @Test
+    fun turningAnItemOneTimeDropsItFromLaterDays() = runTest {
+        val id = repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.ensureDay(day2)
+
+        repo.updateItem(id, ItemDraft("Brush teeth", repeats = false), day2)
+        repo.ensureDay(day2.plusDays(1))
+
+        assertEquals(1, entries(day1).size)
+        assertEquals(1, entries(day2).size)
+        assertTrue(entries(day2.plusDays(1)).isEmpty())
+    }
+
+    @Test
+    fun turningAOneTimeItemIntoARepeatingOneKeepsIt() = runTest {
+        val id = repo.addItem(ItemDraft("Stretch", repeats = false), day1)
+
+        repo.updateItem(id, ItemDraft("Stretch", repeats = true), day1)
+        repo.ensureDay(day2)
+
+        assertEquals(listOf("Stretch"), entries(day2).map { it.title })
+        assertEquals(emptySet<Long>(), repo.oneTimeItemIds().first())
+    }
 }
