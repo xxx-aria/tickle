@@ -3,6 +3,7 @@ package app.tickle.ui.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tickle.data.DayEntry
+import app.tickle.data.ItemDraft
 import app.tickle.data.Repository
 import app.tickle.time.DayClock
 import app.tickle.time.TimeSource
@@ -47,6 +48,6 @@ class TodayViewModel(private val repo: Repository, time: TimeSource) : ViewModel
     fun add(title: String) {
         val date = state.value.date ?: return
         if (title.isBlank()) return
-        viewModelScope.launch { repo.addItem(title, date) }
+        viewModelScope.launch { repo.addItem(ItemDraft(title), date) }
     }
 }

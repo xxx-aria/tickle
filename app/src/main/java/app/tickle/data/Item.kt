@@ -24,3 +24,10 @@ data class Item(
         position = position,
     )
 }
+
+/** The editable fields of an item, as entered in the item form. */
+data class ItemDraft(
+    val title: String,
+    val time: Int? = null,
+    val color: Int? = null,
+)

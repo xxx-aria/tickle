@@ -36,8 +36,8 @@ class RepositoryTest {
 
     @Test
     fun addedItemsAppearTodayInOrderAndUnchecked() = runTest {
-        repo.addItem("  Brush teeth ", day1)
-        repo.addItem("100 crunches", day1)
+        repo.addItem(ItemDraft("  Brush teeth "), day1)
+        repo.addItem(ItemDraft("100 crunches"), day1)
 
         val today = entries(day1)
         assertEquals(listOf("Brush teeth", "100 crunches"), today.map { it.title })
@@ -46,8 +46,8 @@ class RepositoryTest {
 
     @Test
     fun newDayStartsWithEveryItemUnchecked() = runTest {
-        repo.addItem("Brush teeth", day1)
-        repo.addItem("100 crunches", day1)
+        repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.addItem(ItemDraft("100 crunches"), day1)
         repo.setDone(entries(day1).first(), true)
 
         repo.ensureDay(day2)
@@ -58,7 +58,7 @@ class RepositoryTest {
 
     @Test
     fun ensureDayKeepsExistingProgress() = runTest {
-        repo.addItem("Brush teeth", day1)
+        repo.addItem(ItemDraft("Brush teeth"), day1)
         repo.setDone(entries(day1).single(), true)
 
         repo.ensureDay(day1)
@@ -68,10 +68,86 @@ class RepositoryTest {
 
     @Test
     fun uncheckingRestoresItem() = runTest {
-        repo.addItem("Brush teeth", day1)
+        repo.addItem(ItemDraft("Brush teeth"), day1)
         repo.setDone(entries(day1).single(), true)
         repo.setDone(entries(day1).single(), false)
 
         assertFalse(entries(day1).single().done)
+    }
+
+    @Test
+    fun timeAndColorAreStored() = runTest {
+        repo.addItem(ItemDraft("Vitamins", time = 8 * 60, color = 2), day1)
+
+        val entry = entries(day1).single()
+        assertEquals(480, entry.time)
+        assertEquals(2, entry.color)
+    }
+
+    @Test
+    fun editingChangesTodayButNotPastDays() = runTest {
+        val id = repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.setDone(entries(day1).single(), true)
+        repo.ensureDay(day2)
+
+        repo.updateItem(id, ItemDraft("Floss", time = 21 * 60, color = 1), day2)
+
+        assertEquals(DayEntry(day1, id, "Brush teeth", null, null, 0, done = true), entries(day1).single())
+        val today = entries(day2).single()
+        assertEquals("Floss", today.title)
+        assertEquals(21 * 60, today.time)
+        assertEquals(1, today.color)
+    }
+
+    @Test
+    fun editingKeepsTodaysProgress() = runTest {
+        val id = repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.setDone(entries(day1).single(), true)
+
+        repo.updateItem(id, ItemDraft("Floss"), day1)
+
+        assertTrue(entries(day1).single().done)
+    }
+
+    @Test
+    fun deletingRemovesItemFromTodayAndFutureButKeepsHistory() = runTest {
+        val id = repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.addItem(ItemDraft("100 crunches"), day1)
+        repo.setDone(entries(day1).first(), true)
+        repo.ensureDay(day2)
+
+        repo.deleteItem(id, day2)
+        repo.ensureDay(day2.plusDays(1))
+
+        assertEquals(listOf("Brush teeth", "100 crunches"), entries(day1).map { it.title })
+        assertTrue(entries(day1).first().done)
+        assertEquals(listOf("100 crunches"), entries(day2).map { it.title })
+        assertEquals(listOf("100 crunches"), entries(day2.plusDays(1)).map { it.title })
+    }
+
+    @Test
+    fun reorderingChangesTodayAndFutureButNotPastDays() = runTest {
+        val a = repo.addItem(ItemDraft("A"), day1)
+        val b = repo.addItem(ItemDraft("B"), day1)
+        val c = repo.addItem(ItemDraft("C"), day1)
+        repo.ensureDay(day2)
+
+        repo.reorder(listOf(c, a, b), day2)
+        repo.ensureDay(day2.plusDays(1))
+
+        assertEquals(listOf("A", "B", "C"), entries(day1).map { it.title })
+        assertEquals(listOf("C", "A", "B"), entries(day2).map { it.title })
+        assertEquals(listOf("C", "A", "B"), entries(day2.plusDays(1)).map { it.title })
+    }
+
+    @Test
+    fun newItemGoesToTheEndAfterReorder() = runTest {
+        val a = repo.addItem(ItemDraft("A"), day1)
+        val b = repo.addItem(ItemDraft("B"), day1)
+        repo.reorder(listOf(b, a), day1)
+
+        repo.addItem(ItemDraft("C"), day1)
+
+        assertEquals(listOf("B", "A", "C"), entries(day1).map { it.title })
     }
 }

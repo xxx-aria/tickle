@@ -11,7 +11,16 @@ class Repository(db: TickleDb) {
 
     suspend fun ensureDay(date: LocalDate) = dao.ensureDay(date)
 
-    suspend fun addItem(title: String, today: LocalDate): Long = dao.addItem(title.trim(), today)
+    suspend fun addItem(draft: ItemDraft, today: LocalDate): Long = dao.addItem(draft.cleaned(), today)
+
+    suspend fun updateItem(itemId: Long, draft: ItemDraft, today: LocalDate) =
+        dao.updateItem(itemId, draft.cleaned(), today)
+
+    suspend fun deleteItem(itemId: Long, today: LocalDate) = dao.deleteItem(itemId, today)
+
+    suspend fun reorder(itemIds: List<Long>, today: LocalDate) = dao.reorder(itemIds, today)
 
     suspend fun setDone(entry: DayEntry, done: Boolean) = dao.setDone(entry.date, entry.itemId, done)
 }
+
+private fun ItemDraft.cleaned() = copy(title = title.trim())
