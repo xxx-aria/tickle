@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,15 +50,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.tickle.R
+import app.tickle.ui.Swatch
 import app.tickle.ui.formatTime
 import app.tickle.ui.icons.TickleIcons
+import app.tickle.ui.theme.Accent
 import app.tickle.ui.theme.TickleTheme
+import app.tickle.ui.theme.tickleColors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 private val CardShape = RoundedCornerShape(24.dp)
 
-/** Icon-only settings: theme, day reset hour, and backup to / from a file. */
+/** Icon-only settings: light or dark, theme color, day reset hour, and backup to / from a file. */
 @Composable
 fun SettingsScreen(state: SettingsState, actions: SettingsActions, onBack: () -> Unit) {
     val colors = TickleTheme.colors
@@ -78,6 +82,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, onBack: () ->
                     Icon(TickleIcons.ChevronLeft, stringResource(R.string.cd_back), tint = colors.muted)
                 }
                 ThemeCard(dark = state.darkTheme, onChange = actions::setDarkTheme)
+                AccentCard(dark = state.darkTheme, selected = state.accent, onSelect = actions::setAccent)
                 ResetHourCard(hour = state.resetHour, onChange = actions::setResetHour)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BackupButton(TickleIcons.Export, stringResource(R.string.cd_export)) {
@@ -138,6 +143,24 @@ private fun ThemeCard(dark: Boolean, onChange: (Boolean) -> Unit) {
         Spacer(Modifier.width(20.dp))
         Icon(TickleIcons.Moon, null, tint = moon)
         Spacer(Modifier.weight(1f))
+    }
+}
+
+/** A row of theme colors. */
+@Composable
+private fun AccentCard(dark: Boolean, selected: Accent, onSelect: (Accent) -> Unit) {
+    val names = stringArrayResource(R.array.cd_accents)
+    SettingCard {
+        Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+            Accent.entries.forEach { accent ->
+                Swatch(
+                    color = tickleColors(dark, accent).accent,
+                    selected = accent == selected,
+                    label = names[accent.ordinal],
+                    onClick = { onSelect(accent) },
+                )
+            }
+        }
     }
 }
 

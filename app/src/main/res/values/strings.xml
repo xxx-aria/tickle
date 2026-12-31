@@ -39,6 +39,13 @@
     <string name="cd_later">Пізніше</string>
     <string name="cd_export">Експорт</string>
     <string name="cd_import">Імпорт</string>
+    <string-array name="cd_accents">
+        <item>Рожевий</item>
+        <item>Зелений</item>
+        <item>Бузковий</item>
+        <item>Блакитний</item>
+        <item>Персиковий</item>
+    </string-array>
     <string name="cd_success">Готово</string>
     <string name="cd_failure">Не вдалося</string>
 </resources>

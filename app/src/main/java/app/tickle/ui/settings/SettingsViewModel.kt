@@ -10,6 +10,7 @@ import app.tickle.data.BackupFile
 import app.tickle.data.SettingsStore
 import app.tickle.time.DayClock
 import app.tickle.time.TimeSource
+import app.tickle.ui.theme.Accent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +24,7 @@ enum class Feedback { Success, Failure }
 
 data class SettingsState(
     val darkTheme: Boolean = false,
+    val accent: Accent = Accent.Pink,
     val resetHour: Int = DayClock.DEFAULT_RESET_HOUR,
     /** A parsed backup waiting for the user to confirm replacing everything. */
     val pendingImport: BackupFile? = null,
@@ -31,6 +33,7 @@ data class SettingsState(
 
 interface SettingsActions {
     fun setDarkTheme(dark: Boolean) {}
+    fun setAccent(accent: Accent) {}
     fun setResetHour(hour: Int) {}
     fun exportTo(uri: Uri) {}
     fun importFrom(uri: Uri) {}
@@ -49,11 +52,15 @@ class SettingsViewModel(
     private val feedback = MutableStateFlow<Feedback?>(null)
 
     val state: StateFlow<SettingsState> =
-        combine(settings.darkTheme, settings.resetHour, pendingImport, feedback, ::SettingsState)
+        combine(settings.darkTheme, settings.accent, settings.resetHour, pendingImport, feedback, ::SettingsState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     override fun setDarkTheme(dark: Boolean) {
         viewModelScope.launch { settings.setDarkTheme(dark) }
+    }
+
+    override fun setAccent(accent: Accent) {
+        viewModelScope.launch { settings.setAccent(accent) }
     }
 
     override fun setResetHour(hour: Int) {
