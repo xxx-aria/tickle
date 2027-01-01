@@ -241,4 +241,57 @@ class RepositoryTest {
         assertEquals(listOf("Stretch"), entries(day2).map { it.title })
         assertEquals(emptySet<Long>(), repo.oneTimeItemIds().first())
     }
+
+    @Test
+    fun plannedItemAppearsOnItsDayOnly() = runTest {
+        val day3 = day2.plusDays(1)
+        repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.planItem(ItemDraft(" Dentist ", time = 10 * 60), day3)
+
+        assertTrue("nothing is written ahead of time", entries(day3).isEmpty())
+        listOf(day1, day2, day3, day3.plusDays(1)).forEach { repo.ensureDay(it) }
+
+        assertEquals(listOf("Brush teeth"), entries(day1).map { it.title })
+        assertEquals(listOf("Brush teeth"), entries(day2).map { it.title })
+        assertEquals(listOf("Brush teeth", "Dentist"), entries(day3).map { it.title })
+        assertEquals(listOf("Brush teeth"), entries(day3.plusDays(1)).map { it.title })
+    }
+
+    @Test
+    fun planShowsRepeatingItemsAndThatDaysOwn() = runTest {
+        val day3 = day2.plusDays(1)
+        repo.addItem(ItemDraft("Brush teeth"), day1)
+        repo.addItem(ItemDraft("Only today", repeats = false), day1)
+        repo.planItem(ItemDraft("Dentist"), day3)
+
+        assertEquals(listOf("Brush teeth"), repo.plan(day2).first().map { it.title })
+        assertEquals(listOf("Brush teeth", "Dentist"), repo.plan(day3).first().map { it.title })
+        assertEquals(setOf(day3), repo.plannedDates(day2, day3.plusDays(5)).first())
+    }
+
+    @Test
+    fun plannedItemsCanBeEditedAndDeletedAhead() = runTest {
+        val dentist = repo.planItem(ItemDraft("Dentist"), day2)
+        val parcel = repo.planItem(ItemDraft("Parcel"), day2)
+
+        repo.updatePlannedItem(dentist, ItemDraft("Dentist, 2nd floor", time = 600), day2)
+        repo.deleteItem(parcel, day2)
+        repo.ensureDay(day1)
+        repo.ensureDay(day2)
+
+        assertTrue(entries(day1).isEmpty())
+        assertEquals("Dentist, 2nd floor", entries(day2).single().title)
+        assertEquals(600, entries(day2).single().time)
+    }
+
+    @Test
+    fun planForADayThatWasNeverOpenedStaysInHistory() = runTest {
+        repo.planItem(ItemDraft("Dentist"), day1)
+
+        repo.ensureDay(day2)
+
+        assertEquals(listOf("Dentist"), entries(day1).map { it.title })
+        assertFalse(entries(day1).single().done)
+        assertTrue(entries(day2).isEmpty())
+    }
 }

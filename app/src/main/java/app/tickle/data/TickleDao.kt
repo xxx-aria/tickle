@@ -25,6 +25,13 @@ abstract class TickleDao {
     )
     abstract fun daySummaries(from: LocalDate, to: LocalDate): Flow<List<DaySummary>>
 
+    /** What [date] will look like: every repeating item plus the one-time items made for it. */
+    @Query("SELECT * FROM items WHERE onlyDate IS NULL OR onlyDate = :date ORDER BY position, id")
+    abstract fun plan(date: LocalDate): Flow<List<Item>>
+
+    @Query("SELECT DISTINCT onlyDate FROM items WHERE onlyDate BETWEEN :from AND :to")
+    abstract fun plannedDates(from: LocalDate, to: LocalDate): Flow<List<LocalDate>>
+
     @Query("SELECT COALESCE(MAX(position), -1) FROM items")
     abstract suspend fun maxPosition(): Int
 
@@ -92,12 +99,30 @@ abstract class TickleDao {
         insertEntries(entries)
     }
 
-    /** Gives [date] a row for every item that belongs to it, leaving existing rows untouched. */
+    /**
+     * Opens [today]: gives it a row for every item that belongs to it, leaving existing rows
+     * untouched. Items planned for a day that was never opened go to that day's history first.
+     */
     @Transaction
-    open suspend fun ensureDay(date: LocalDate) {
-        deleteExpiredOneTimeItems(date)
-        insertEntries(items().filter { it.onlyDate == null || it.onlyDate == date }.map { it.toEntry(date) })
+    open suspend fun ensureDay(today: LocalDate) {
+        val items = items()
+        insertEntries(items.mapNotNull { item -> item.onlyDate?.takeIf { it < today }?.let(item::toEntry) })
+        deleteExpiredOneTimeItems(today)
+        insertEntries(items.filter { it.onlyDate == null || it.onlyDate == today }.map { it.toEntry(today) })
     }
+
+    /** Adds a one-time item for a day still to come; the day gets its row once it is opened. */
+    @Transaction
+    open suspend fun planItem(draft: ItemDraft, date: LocalDate): Long =
+        insertItem(
+            Item(
+                title = draft.title,
+                time = draft.time,
+                color = draft.color,
+                position = maxPosition() + 1,
+                onlyDate = date,
+            ),
+        )
 
     /** Appends a new item to the end of the list and to [today]. */
     @Transaction

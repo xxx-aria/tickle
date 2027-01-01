@@ -17,17 +17,31 @@ class Repository(private val db: TickleDb) {
     /** Per-day progress between [from] and [to], inclusive. Days never opened are absent. */
     fun daySummaries(from: LocalDate, to: LocalDate): Flow<List<DaySummary>> = dao.daySummaries(from, to)
 
+    /** What a day still to come will look like: repeating items plus that day's one-time ones. */
+    fun plan(date: LocalDate): Flow<List<Item>> = dao.plan(date)
+
+    /** Days between [from] and [to], inclusive, that have one-time items of their own. */
+    fun plannedDates(from: LocalDate, to: LocalDate): Flow<Set<LocalDate>> =
+        dao.plannedDates(from, to).map { it.toSet() }
+
     /** Ids of one-time items, which only belong to the day they were made for. */
     fun oneTimeItemIds(): Flow<Set<Long>> = dao.oneTimeItemIds().map { it.toSet() }
 
     suspend fun entriesOnce(date: LocalDate): List<DayEntry> = dao.entriesOnce(date)
 
-    suspend fun ensureDay(date: LocalDate) = dao.ensureDay(date)
+    suspend fun ensureDay(today: LocalDate) = dao.ensureDay(today)
 
     suspend fun addItem(draft: ItemDraft, today: LocalDate): Long = dao.addItem(draft.cleaned(), today)
 
     suspend fun updateItem(itemId: Long, draft: ItemDraft, today: LocalDate) =
         dao.updateItem(itemId, draft.cleaned(), today)
+
+    /** Adds a one-time item for [date], a day still to come. */
+    suspend fun planItem(draft: ItemDraft, date: LocalDate): Long = dao.planItem(draft.cleaned(), date)
+
+    /** Changes a one-time item planned for [date]. */
+    suspend fun updatePlannedItem(itemId: Long, draft: ItemDraft, date: LocalDate) =
+        dao.updateItem(itemId, draft.cleaned().copy(repeats = false), date)
 
     suspend fun deleteItem(itemId: Long, today: LocalDate) = dao.deleteItem(itemId, today)
 
