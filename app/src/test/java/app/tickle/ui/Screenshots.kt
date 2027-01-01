@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tickle.data.DayEntry
+import app.tickle.data.Item
 import app.tickle.data.ItemDraft
 import app.tickle.data.DaySummary
 import app.tickle.ui.history.HistoryActions
@@ -105,6 +106,27 @@ class Screenshots {
         }.toMap()
         HistoryScreen(
             HistoryState(today = date, selected = date.minusDays(3), summaries = summaries, entries = sample),
+            object : HistoryActions {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun plan() = snap("plan") {
+        val day = LocalDate.of(2027, 1, 5)
+        HistoryScreen(
+            HistoryState(
+                today = LocalDate.of(2027, 1, 1),
+                selected = day,
+                summaries = mapOf(LocalDate.of(2027, 1, 1) to DaySummary(LocalDate.of(2027, 1, 1), 5, 3)),
+                plannedDates = setOf(day, LocalDate.of(2027, 1, 14), LocalDate.of(2027, 1, 22)),
+                plan = listOf(
+                    Item(1, "Почистити зуби", color = 4),
+                    Item(2, "100 скручувань"),
+                    Item(3, "Вітаміни", time = 8 * 60, color = 2),
+                    Item(4, "Стоматолог", time = 10 * 60, color = 0, onlyDate = day),
+                ),
+            ),
             object : HistoryActions {},
             onBack = {},
         )
