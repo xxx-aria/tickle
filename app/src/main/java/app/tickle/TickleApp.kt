@@ -22,7 +22,8 @@ import java.time.LocalDate
 
 class TickleApp : Application() {
     val container by lazy { AppContainer(this) }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Lives as long as the process; for background work that isn't tied to a screen. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @OptIn(FlowPreview::class)
     override fun onCreate() {
@@ -53,4 +54,6 @@ class AppContainer(context: Context) {
     suspend fun today(): LocalDate = DayClock.logicalDate(time.now(), settings.resetHour.first())
 }
 
-val Context.container: AppContainer get() = (applicationContext as TickleApp).container
+val Context.tickleApp: TickleApp get() = applicationContext as TickleApp
+
+val Context.container: AppContainer get() = tickleApp.container

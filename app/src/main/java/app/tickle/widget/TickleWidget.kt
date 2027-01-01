@@ -2,13 +2,9 @@ package app.tickle.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -27,7 +23,6 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Row
@@ -56,22 +51,16 @@ import app.tickle.ui.theme.tickleColors
 class TickleWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent { LiveContent() }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) = provideContent { LiveContent() }
-
-    companion object {
-        /** Bumped by [WidgetUpdater] so a running widget session reloads time-dependent data. */
-        val RefreshKey = longPreferencesKey("refresh")
+    // Content is a snapshot taken when drawing; WidgetUpdater redraws with a fresh one on changes.
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val snapshot = WidgetSnapshot.load(context.container)
+        provideContent { WidgetContent(snapshot) }
     }
-}
 
-@Composable
-private fun LiveContent() {
-    val app = LocalContext.current.container
-    val refresh = currentState(TickleWidget.RefreshKey)
-    val snapshot by remember(refresh) { WidgetSnapshot.observe(app) }.collectAsState(initial = null)
-    WidgetContent(snapshot)
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val snapshot = WidgetSnapshot.load(context.container)
+        provideContent { WidgetContent(snapshot) }
+    }
 }
 
 @Composable

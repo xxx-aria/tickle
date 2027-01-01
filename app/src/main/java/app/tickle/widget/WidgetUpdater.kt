@@ -1,34 +1,65 @@
 package app.tickle.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.appwidget.compose
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.tickle.container
+import app.tickle.tickleApp
 import app.tickle.time.DayClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 
 /**
  * Keeps widgets current: redraws them on demand and schedules the next redraw for when a
  * highlight window opens or closes or the day resets.
+ *
+ * Widgets are drawn right here with [compose] and pushed with [AppWidgetManager.updateAppWidget]
+ * rather than through GlanceAppWidget.update(): that runs every redraw as a WorkManager job, which
+ * Android may hold back for a long time while the app isn't on screen, so changes never showed up.
  */
 object WidgetUpdater {
+    private const val TAG = "TickleWidget"
     private const val WORK = "widget-refresh"
+
+    /** compose() must not run twice at once for the same widget. */
+    private val drawing = Mutex()
 
     suspend fun refresh(context: Context) {
         // No widgets placed: nothing to draw, and onDisabled already cancelled scheduled work.
-        val ids = GlanceAppWidgetManager(context).getGlanceIds(TickleWidget::class.java)
+        val glance = GlanceAppWidgetManager(context)
+        val ids = glance.getGlanceIds(TickleWidget::class.java)
         if (ids.isEmpty()) return
-        ids.forEach { id ->
-            updateAppWidgetState(context, id) { it[TickleWidget.RefreshKey] = System.currentTimeMillis() }
-            TickleWidget().update(context, id)
+        val appWidgets = AppWidgetManager.getInstance(context)
+        drawing.withLock {
+            ids.forEach { id ->
+                val appWidgetId = glance.getAppWidgetId(id)
+                try {
+                    val views = TickleWidget().compose(context, id, options = appWidgets.getAppWidgetOptions(appWidgetId))
+                    appWidgets.updateAppWidget(appWidgetId, views)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Couldn't redraw widget $appWidgetId", e)
+                }
+            }
         }
         scheduleNext(context)
+    }
+
+    /** Redraws soon from a receiver callback, without waiting on WorkManager. */
+    fun refreshSoon(context: Context) {
+        context.tickleApp.scope.launch { refresh(context) }
     }
 
     /** Runs [refresh] in the background after [delay]. */

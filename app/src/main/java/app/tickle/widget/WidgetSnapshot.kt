@@ -5,13 +5,7 @@ import app.tickle.data.DayEntry
 import app.tickle.time.DayClock
 import app.tickle.time.Highlight
 import app.tickle.ui.theme.Accent
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -27,19 +21,20 @@ data class WidgetSnapshot(
     fun highlight(entry: DayEntry): Highlight = DayClock.highlight(entry.time, entry.done, now, resetHour)
 
     companion object {
-        /** Today's snapshot, re-emitted whenever the day's entries change. */
-        @OptIn(ExperimentalCoroutinesApi::class)
-        fun observe(app: AppContainer): Flow<WidgetSnapshot> =
-            combine(app.settings.resetHour, app.settings.darkTheme, app.settings.accent, ::Triple).flatMapLatest { (hour, dark, accent) ->
-                val date = DayClock.logicalDate(app.time.now(), hour)
-                flow {
-                    app.repo.ensureDay(date)
-                    emitAll(
-                        app.repo.entries(date).map { entries ->
-                            WidgetSnapshot(date, entries.filterNot { it.done }, app.time.now(), hour, dark, accent)
-                        },
-                    )
-                }
-            }
+        /** Today's snapshot, making sure the day has its rows first. */
+        suspend fun load(app: AppContainer): WidgetSnapshot {
+            val hour = app.settings.resetHour.first()
+            val now = app.time.now()
+            val date = DayClock.logicalDate(now, hour)
+            app.repo.ensureDay(date)
+            return WidgetSnapshot(
+                date = date,
+                pending = app.repo.entriesOnce(date).filterNot { it.done },
+                now = now,
+                resetHour = hour,
+                dark = app.settings.darkTheme.first(),
+                accent = app.settings.accent.first(),
+            )
+        }
     }
 }

@@ -10,7 +10,7 @@ class TickleWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WidgetUpdater.enqueue(context)
+        WidgetUpdater.refreshSoon(context)
     }
 
     override fun onDisabled(context: Context) {
