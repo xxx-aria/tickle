@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Bottom sheet for creating or editing an item: title, optional time and color tag.
- * [onDelete] is null when creating.
+ * [onDelete] is null when creating. [canRepeat] is off when planning one particular day.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +76,7 @@ fun ItemSheet(
     onSave: (ItemDraft) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
+    canRepeat: Boolean = true,
 ) {
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
@@ -95,6 +96,7 @@ fun ItemSheet(
             onSave = { draft -> close { onSave(draft) } },
             onDelete = onDelete?.let { delete -> { close(delete) } },
             modifier = Modifier.navigationBarsPadding(),
+            canRepeat = canRepeat,
         )
     }
 }
@@ -106,13 +108,14 @@ fun ItemForm(
     onSave: (ItemDraft) -> Unit,
     onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    canRepeat: Boolean = true,
 ) {
     val colors = TickleTheme.colors
     val focus = remember { FocusRequester() }
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var time by rememberSaveable { mutableStateOf(initial?.time) }
     var color by rememberSaveable { mutableStateOf(initial?.color) }
-    var repeats by rememberSaveable { mutableStateOf(initial?.repeats ?: true) }
+    var repeats by rememberSaveable { mutableStateOf(initial?.repeats ?: canRepeat) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
 
     fun save() {
@@ -147,8 +150,10 @@ fun ItemForm(
         Spacer(Modifier.height(8.dp))
         ColorRow(selected = color, onSelect = { color = it }, modifier = Modifier.padding(start = 4.dp))
         Spacer(Modifier.height(12.dp))
-        RepeatSwitch(repeats = repeats, onChange = { repeats = it }, modifier = Modifier.padding(start = 10.dp))
-        Spacer(Modifier.height(8.dp))
+        if (canRepeat) {
+            RepeatSwitch(repeats = repeats, onChange = { repeats = it }, modifier = Modifier.padding(start = 10.dp))
+            Spacer(Modifier.height(8.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TimeChip(time = time, onPick = { pickingTime = true }, onClear = { time = null })
             Spacer(Modifier.weight(1f))

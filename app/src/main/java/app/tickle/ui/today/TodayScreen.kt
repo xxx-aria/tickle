@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +50,7 @@ import app.tickle.data.DayEntry
 import app.tickle.data.ItemDraft
 import app.tickle.time.DayClock
 import app.tickle.time.Highlight
+import app.tickle.ui.AddButton
 import app.tickle.ui.formatFullDate
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
@@ -105,15 +103,7 @@ fun TodayScreen(
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut(),
             ) {
-                FloatingActionButton(
-                    onClick = { sheetFor = NEW_ITEM },
-                    shape = CircleShape,
-                    containerColor = colors.accent,
-                    contentColor = colors.onAccent,
-                    elevation = FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 2.dp),
-                ) {
-                    Icon(TickleIcons.Plus, contentDescription = stringResource(R.string.cd_add))
-                }
+                AddButton(onClick = { sheetFor = NEW_ITEM })
             }
         },
     ) { padding ->
