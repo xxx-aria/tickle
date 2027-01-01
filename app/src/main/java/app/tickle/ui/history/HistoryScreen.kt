@@ -1,9 +1,12 @@
 package app.tickle.ui.history
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -33,6 +36,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,28 +55,52 @@ import androidx.compose.ui.unit.dp
 import app.tickle.R
 import app.tickle.data.DayEntry
 import app.tickle.data.DaySummary
+import app.tickle.data.Item
+import app.tickle.data.ItemDraft
+import app.tickle.ui.AddButton
 import app.tickle.ui.formatFullDate
 import app.tickle.ui.formatMonth
 import app.tickle.ui.formatTime
 import app.tickle.ui.icons.TickleIcons
 import app.tickle.ui.theme.TickleTheme
 import app.tickle.ui.theme.tagColor
+import app.tickle.ui.today.ItemSheet
 import java.time.LocalDate
 import java.time.YearMonth
 
 private val CardShape = RoundedCornerShape(24.dp)
 
-/** A month calendar of past days and, below it, what happened on the selected day. */
+/** Sheet target meaning "new item" rather than an existing item id. */
+private const val NEW_ITEM = 0L
+
+/**
+ * A month calendar and, below it, the selected day: what happened if it is today or earlier, or
+ * the plan if it is still to come. Plans list the everyday items too, and one-time items can be
+ * added, edited and removed ahead of time.
+ */
 @Composable
 fun HistoryScreen(state: HistoryState, actions: HistoryActions, onBack: () -> Unit) {
     val colors = TickleTheme.colors
-    Scaffold(containerColor = colors.background) { padding ->
+    var sheetFor by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    Scaffold(
+        containerColor = colors.background,
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = state.planning,
+                enter = scaleIn() + fadeIn(),
+                exit = scaleOut() + fadeOut(),
+            ) {
+                AddButton(onClick = { sheetFor = NEW_ITEM })
+            }
+        },
+    ) { padding ->
         Column(
             Modifier
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 96.dp),
         ) {
             IconButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
                 Icon(TickleIcons.ChevronLeft, stringResource(R.string.cd_back), tint = colors.muted)
@@ -83,7 +113,7 @@ fun HistoryScreen(state: HistoryState, actions: HistoryActions, onBack: () -> Un
                 color = colors.muted,
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
             )
-            if (state.entries.isNotEmpty()) {
+            if (state.entries.isNotEmpty() || state.plan.isNotEmpty()) {
                 Column(
                     Modifier
                         .clip(CardShape)
@@ -91,16 +121,29 @@ fun HistoryScreen(state: HistoryState, actions: HistoryActions, onBack: () -> Un
                         .padding(vertical = 6.dp),
                 ) {
                     state.entries.forEach { HistoryRow(it) }
+                    state.plan.forEach { item -> PlanRow(item, onEdit = { sheetFor = item.id }) }
                 }
             }
         }
+    }
+
+    sheetFor?.let { target ->
+        val item = state.plan.firstOrNull { it.id == target }
+        ItemSheet(
+            initial = item?.let { ItemDraft(it.title, it.time, it.color, repeats = false) },
+            onSave = { draft ->
+                if (item == null) actions.addPlanned(draft) else actions.updatePlanned(item.id, draft)
+            },
+            onDelete = item?.let { { actions.deletePlanned(it.id) } },
+            onDismiss = { sheetFor = null },
+            canRepeat = false,
+        )
     }
 }
 
 @Composable
 private fun Calendar(state: HistoryState, actions: HistoryActions) {
     val colors = TickleTheme.colors
-    val current = YearMonth.from(state.today)
     Column(
         Modifier
             .clip(CardShape)
@@ -118,13 +161,8 @@ private fun Calendar(state: HistoryState, actions: HistoryActions) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            val canGoForward = state.month < current
-            IconButton(onClick = { actions.showMonth(state.month.plusMonths(1)) }, enabled = canGoForward) {
-                Icon(
-                    TickleIcons.ChevronRight,
-                    stringResource(R.string.cd_next_month),
-                    tint = if (canGoForward) colors.muted else Color.Transparent,
-                )
+            IconButton(onClick = { actions.showMonth(state.month.plusMonths(1)) }) {
+                Icon(TickleIcons.ChevronRight, stringResource(R.string.cd_next_month), tint = colors.muted)
             }
         }
         Row(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
@@ -168,6 +206,7 @@ private fun MonthGrid(month: YearMonth, state: HistoryState, actions: HistoryAct
                                 isToday = date == state.today,
                                 isSelected = date == state.selected,
                                 isFuture = date.isAfter(state.today),
+                                hasPlans = date in state.plannedDates,
                                 onClick = { actions.select(date) },
                             )
                         }
@@ -181,7 +220,8 @@ private fun MonthGrid(month: YearMonth, state: HistoryState, actions: HistoryAct
 
 /**
  * A day number in a circle: filled pink when everything was done, a pink tint that deepens
- * with progress when some was, plain otherwise.
+ * with progress when some was, plain otherwise. Coming days are muted, with a little dot when
+ * something is planned just for them.
  */
 @Composable
 private fun DayCell(
@@ -190,6 +230,7 @@ private fun DayCell(
     isToday: Boolean,
     isSelected: Boolean,
     isFuture: Boolean,
+    hasPlans: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = TickleTheme.colors
@@ -201,7 +242,7 @@ private fun DayCell(
     }
     val textColor = when {
         summary?.complete == true -> colors.onAccent
-        isFuture -> colors.muted.copy(alpha = 0.5f)
+        isFuture -> colors.muted
         else -> colors.text
     }
     val outline by animateColorAsState(
@@ -221,7 +262,7 @@ private fun DayCell(
             .border(2.dp, outline, CircleShape)
             .padding(3.dp)
             .background(fill, CircleShape)
-            .clickable(enabled = !isFuture, role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 selected = isSelected
                 contentDescription = formatFullDate(date)
@@ -233,6 +274,54 @@ private fun DayCell(
             fontWeight = if (isToday) FontWeight.Bold else null,
             color = textColor,
         )
+        if (hasPlans) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 3.dp)
+                    .size(5.dp)
+                    .background(colors.accent, CircleShape),
+            )
+        }
+    }
+}
+
+/**
+ * An item on a coming day. Loop: an everyday item, shown for the whole picture and edited from
+ * the main list. Sparkle: planned for this day only; tap to edit.
+ */
+@Composable
+private fun PlanRow(item: Item, onEdit: () -> Unit) {
+    val colors = TickleTheme.colors
+    val everyDay = item.onlyDate == null
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (everyDay) Modifier else Modifier.clickable(role = Role.Button, onClick = onEdit))
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    ) {
+        Icon(
+            imageVector = if (everyDay) TickleIcons.Repeat else TickleIcons.Sparkle,
+            contentDescription = stringResource(if (everyDay) R.string.cd_every_day else R.string.cd_just_today),
+            tint = if (everyDay) colors.muted else colors.accent,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        tagColor(item.color)?.let { tag ->
+            Box(Modifier.size(8.dp).background(tag, CircleShape))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        item.time?.let {
+            Spacer(Modifier.width(8.dp))
+            Text(formatTime(it), style = MaterialTheme.typography.labelLarge, color = colors.muted)
+        }
     }
 }
 
