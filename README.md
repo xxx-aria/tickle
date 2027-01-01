@@ -21,6 +21,8 @@ The app UI is in Ukrainian.
 - **History** (calendar): fully done days are filled pink, partly done days are tinted.
   Tap a day to see its items and notes as they were. Editing or deleting items never
   changes past days.
+- **Planning ahead** (same calendar): tap a coming day to see its everyday items and add,
+  edit or delete one-time items just for it. Days with plans of their own get a little dot.
 - **Widget** with today's unchecked items; tap an item's circle to check it, anywhere
   else to open the app. A tulip appears when everything is done.
 - **Settings** (sliders icon in edit mode): light/dark, theme color (pink, green, lavender,
@@ -32,7 +34,9 @@ The app UI is in Ukrainian.
 |---|---|---|
 | List | tap | check / uncheck |
 | List | long-press | today's note |
-| Header | calendar | history |
+| Header | calendar | history and planning |
+| Calendar | tap a coming day, then plus | plan something for that day |
+| Calendar | tap an item with a sparkle | edit or delete the plan |
 | Header | pencil | edit mode |
 | Edit mode | tap | edit item (two taps on the trash deletes) |
 | Edit mode | drag the dots, or long-press and drag | reorder |
@@ -124,7 +128,7 @@ app/src/main/java/app/tickle/
   time/                logical day, highlight windows, minute ticker
   data/                Room entities and DAO, repository, settings, backup
   ui/today/            checklist, item form, notes, time picker
-  ui/history/          calendar
+  ui/history/          calendar: history and planning ahead
   ui/settings/         settings
   ui/icons/            hand-drawn line icons as ImageVectors
   ui/theme/            light and dark pastel palettes
@@ -134,7 +138,8 @@ app/src/main/java/app/tickle/
 ### Data model
 
 - `items` holds the checklist as it is defined now: title, optional time and color tag,
-  position, and `onlyDate` for one-time items (dropped once their day is over).
+  position, and `onlyDate` for one-time items, today's or planned ahead (dropped once their
+  day is over).
 - `day_entries` has one row per item per day, holding a copy of the item plus `done` and
   `note`. Rows are created when a day is first opened. Today's rows follow edits; past
   rows are never rewritten, so editing or deleting an item leaves history intact.
@@ -142,5 +147,9 @@ app/src/main/java/app/tickle/
 ### Widget refresh
 
 Any change to the database or settings while the app process is alive redraws the widget
-at once. WorkManager schedules the next redraw for the nearest highlight edge or the day
-reset. Android may delay that redraw by a few minutes while the phone is idle.
+at once: it is drawn in-process with Glance's `compose()` and handed to `AppWidgetManager`.
+`GlanceAppWidget.update()` is avoided on purpose, since it runs every redraw as a background
+job that Android may hold back while the app isn't on screen.
+
+Changes caused by the clock (a highlight edge or the day reset) do use WorkManager, so
+Android may delay those by a few minutes while the phone is idle.
