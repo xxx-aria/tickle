@@ -1,6 +1,7 @@
 package app.tickle.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -36,15 +37,16 @@ object WidgetUpdater {
     private val drawing = Mutex()
 
     suspend fun refresh(context: Context) {
-        // No widgets placed: nothing to draw, and onDisabled already cancelled scheduled work.
-        val glance = GlanceAppWidgetManager(context)
-        val ids = glance.getGlanceIds(TickleWidget::class.java)
-        if (ids.isEmpty()) return
+        // Asked of the system directly: Glance's own lookup goes through a cached store of its own.
         val appWidgets = AppWidgetManager.getInstance(context)
+        val ids = appWidgets.getAppWidgetIds(ComponentName(context, TickleWidgetReceiver::class.java))
+        // No widgets placed: nothing to draw, and onDisabled already cancelled scheduled work.
+        if (ids.isEmpty()) return
+        val glance = GlanceAppWidgetManager(context)
         drawing.withLock {
-            ids.forEach { id ->
-                val appWidgetId = glance.getAppWidgetId(id)
+            ids.forEach { appWidgetId ->
                 try {
+                    val id = glance.getGlanceIdBy(appWidgetId)
                     val views = TickleWidget().compose(context, id, options = appWidgets.getAppWidgetOptions(appWidgetId))
                     appWidgets.updateAppWidget(appWidgetId, views)
                 } catch (e: CancellationException) {
